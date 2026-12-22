@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mandarin pronunciation check (demo)</title>
+<style>
+  :root { --ok: #1a7f37; --bad: #c62828; --muted: #666; --line: #ddd; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; color: #222; background: #fafafa; }
+  main { max-width: 680px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .hint { color: var(--muted); font-size: .9rem; margin: 0 0 16px; }
+  #targets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  #targets button { font-size: 1.1rem; padding: 6px 10px; border: 1px solid var(--line); background: #fff; border-radius: 6px; cursor: pointer; }
+  #targets button.active { border-color: #333; background: #333; color: #fff; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 20px; text-align: center; }
+  #hanzi { font-size: 4rem; line-height: 1.1; }
+  #pinyin { font-size: 1.4rem; color: var(--muted); margin-bottom: 16px; }
+  #rec { font-size: 1.1rem; padding: 10px 22px; border-radius: 999px; border: 0; background: #c62828; color: #fff; cursor: pointer; }
+  #rec:disabled { background: #999; cursor: default; }
+  #result { margin: 16px 0 8px; text-align: left; font-size: .95rem; }
+  #result .row { padding: 6px 0; border-top: 1px solid #eee; }
+  .ok { color: var(--ok); font-weight: 600; }
+  .bad { color: var(--bad); font-weight: 600; }
+  .muted { color: var(--muted); }
+  canvas { width: 100%; height: auto; border: 1px solid #eee; border-radius: 6px; margin-top: 8px; }
+  .legend { font-size: .8rem; color: var(--muted); text-align: left; }
+  #warn { color: var(--bad); font-size: .9rem; }
+  .small { font-size: .8rem; }
+  .linkbtn { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: .8rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mandarin pronunciation check</h1>
+  <p class="hint">Demo. Uses the browser's speech recognition to check the syllable and on-device pitch tracking to check the tone. No API fees.</p>
+  <p id="warn"></p>
+  <div id="targets"></div>
+
+  <section class="card">
+    <div id="hanzi"></div>
+    <div id="pinyin"></div>
+    <button id="rec">● Record (2.5 s)</button>
+    <div id="result"></div>
+    <canvas id="plot" width="640" height="240"></canvas>
+    <div class="legend">Dashed: target tone shape. Solid: your pitch, in semitones relative to your usual pitch.
+      <span id="calib"></span> <button class="linkbtn" id="resetCalib">reset voice calibration</button></div>
+  </section>
+</main>
+
+<script type="module">
+import { PitchDetector } from "https://esm.sh/pitchy@4";
+import { pinyin } from "https://esm.sh/pinyin-pro@3";
+
+const TARGETS = ["妈", "麻", "马", "骂", "书", "茶", "水", "是", "八", "你好", "谢谢", "中国"];
+const RECORD_MS = 2500;
+const $ = (id) => document.getElementById(id);
+
+// ---------- pinyin helpers ----------
+const hanOnly = (s) => s.replace(/[^一-鿿]/g, "");
+const toneless = (s) => pinyin(s, { type: "array", toneType: "none" });
+const toneNums = (s) => pinyin(s, { type: "array", pattern: "num" }).map(Number);
+const marked = (s) => pinyin(s, { type: "array" });
+
+// Is `needle` a contiguous run inside `hay`?
+function containsSeq(hay, needle) {
+  for (let i = 0; i + needle.length <= hay.length; i++) {
+    if (needle.every((x, j) => hay[i + j] === x)) return i;
+  }
+  return -1;
+}
+
+// ---------- UI: target picker ----------
+let current = TARGETS[0];
+function selectTarget(t) {
+  current = t;
+  $("hanzi").textContent = t;
+  $("pinyin").textContent = marked(t).join(" ");
+  $("result").innerHTML = "";
+  [...$("targets").children].forEach((b) => b.classList.toggle("active", b.textContent === t));
+  drawPlot(null, toneNums(t).length === 1 ? toneNums(t)[0] : null);
+}
+for (const t of TARGETS) {
+  const b = document.createElement("button");
+  b.textContent = t;
+  b.onclick = () => selectTarget(t);
+  $("targets").appendChild(b);
+}
+
+// ---------- speaker pitch calibration (stored locally) ----------
+const CALIB_KEY = "pitchMedians";
+const loadCalib = () => JSON.parse(localStorage.getItem(CALIB_KEY) || "[]");
+const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+function speakerRef(fallbackHz) {
+  const c = loadCalib();
+  return c.length >= 3 ? median(c) : fallbackHz;
+}
+function addCalib(hz) {
+  const c = [...loadCalib(), hz].slice(-20);
+  localStorage.setItem(CALIB_KEY, JSON.stringify(c));
+  showCalib();
+}
+function showCalib() {
+  const c = loadCalib();
+  $("calib").textContent = c.length >= 3
+    ? `Your usual pitch: ~${Math.round(median(c))} Hz.`
+    : `Learning your voice range (${c.length}/3 recordings) — low/flat tone 3 detection improves after that.`;
+}
+$("resetCalib").onclick = () => { localStorage.removeItem(CALIB_KEY); showCalib(); };
+
+// ---------- recording ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) $("warn").textContent = "This browser has no speech recognition (try Chrome, Edge or Safari). Tone checking still works.";
+
+function recognize() {
+  if (!SR) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const r = new SR();
+    r.lang = "zh-CN";
+    r.interimResults = false;
+    r.maxAlternatives = 5;
+    let alts = [];
+    r.onresult = (e) => {
+      for (const res of e.results) for (const a of res) alts.push(a.transcript);
+    };
+    r.onerror = (e) => { if (e.error !== "no-speech" && e.error !== "aborted") console.warn("recognition:", e.error); };
+    r.onend = () => resolve(alts);
+    r.start();
+    setTimeout(() => { try { r.stop(); } catch {} }, RECORD_MS + 300);
+  });
+}
+
+async function capturePitch() {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  });
+  const ctx = new AudioContext();
+  const src = ctx.createMediaStreamSource(stream);
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 2048;
+  src.connect(analyser);
+  const buf = new Float32Array(analyser.fftSize);
+  const detector = PitchDetector.forFloat32Array(analyser.fftSize);
+  const frames = [];
+  const t0 = performance.now();
+
+  await new Promise((resolve) => {
+    const tick = () => {
+      const t = performance.now() - t0;
+      analyser.getFloatTimeDomainData(buf);
+      let rms = 0;
+      for (const x of buf) rms += x * x;
+      rms = Math.sqrt(rms / buf.length);
+      const [hz, clarity] = detector.findPitch(buf, ctx.sampleRate);
+      const voiced = clarity > 0.85 && rms > 0.01 && hz > 60 && hz < 500;
+      frames.push({ t, hz: voiced ? hz : null });
+      if (t < RECORD_MS) requestAnimationFrame(tick); else resolve();
+    };
+    tick();
+  });
+
+  stream.getTracks().forEach((tr) => tr.stop());
+  ctx.close();
+  return frames;
+}
+
+// ---------- pitch contour → tone ----------
+// Longest voiced stretch (gaps of up to 3 frames allowed), octave errors removed, smoothed, ends trimmed.
+function extractContour(frames) {
+  let best = [], cur = [], gap = 0;
+  for (const f of frames) {
+    if (f.hz) { cur.push(f.hz); gap = 0; }
+    else if (cur.length && ++gap > 3) { if (cur.length > best.length) best = cur; cur = []; gap = 0; }
+  }
+  if (cur.length > best.length) best = cur;
+  if (best.length < 8) return null;
+
+  const med = median(best);
+  let hz = best.filter((h) => Math.abs(12 * Math.log2(h / med)) < 7);   // drop octave jumps
+  hz = hz.map((_, i) => median(hz.slice(Math.max(0, i - 2), i + 3)));  // 5-point median filter
+  const cut = Math.floor(hz.length * 0.1);
+  hz = hz.slice(cut, hz.length - cut);
+  return hz.length >= 6 ? { hz, medianHz: med } : null;
+}
+
+// Rough rule-based classifier. Thresholds are in semitones and are starting guesses — tune on real recordings.
+function classifyTone(st, level) {
+  const n = st.length;
+  const k = Math.max(1, Math.round(n * 0.2));
+  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const start = avg(st.slice(0, k)), end = avg(st.slice(-k));
+  const min = Math.min(...st), max = Math.max(...st);
+  const minPos = st.indexOf(min) / (n - 1);
+  const delta = end - start, range = max - min;
+
+  if (range < 2) return level < -2.5 ? 3 : 1;                       // flat: high = 1, low = 3
+  if (delta <= -2.5 && minPos > 0.6) return 4;                      // clear fall
+  if (delta >= 2) return minPos < 0.35 ? 2 : 3;                     // rise: early low = 2, late dip = 3
+  if (minPos > 0.2 && minPos < 0.8 && start - min >= 1.5) return 3; // dip in the middle
+  return delta > 0 ? 2 : 4;                                         // weak guess
+}
+
+// ---------- plot ----------
+// Chao tone letters (1 = lowest, 5 = highest) → semitone offsets from the speaker's usual pitch.
+const TONE_SHAPES = { 1: [5, 5], 2: [3, 5], 3: [2, 1, 4], 4: [5, 1] };
+const chaoToSt = (c) => (c - 3) * 3;
+
+function drawPlot(st, targetTone) {
+  const cv = $("plot"), g = cv.getContext("2d");
+  const W = cv.width, H = cv.height, P = 24, YR = 9;
+  const x = (u) => P + u * (W - 2 * P);
+  const y = (s) => H / 2 - (Math.max(-YR, Math.min(YR, s)) / YR) * (H / 2 - P);
+  g.clearRect(0, 0, W, H);
+  g.strokeStyle = "#eee"; g.lineWidth = 1;
+  for (let s = -6; s <= 6; s += 3) { g.beginPath(); g.moveTo(P, y(s)); g.lineTo(W - P, y(s)); g.stroke(); }
+
+  if (targetTone && TONE_SHAPES[targetTone]) {
+    const pts = TONE_SHAPES[targetTone];
+    g.setLineDash([6, 6]); g.strokeStyle = "#999"; g.lineWidth = 3; g.beginPath();
+    pts.forEach((c, i) => { const u = i / (pts.length - 1); i ? g.lineTo(x(u), y(chaoToSt(c))) : g.moveTo(x(u), y(chaoToSt(c))); });
+    g.stroke(); g.setLineDash([]);
+  }
+  if (st) {
+    g.strokeStyle = "#c62828"; g.lineWidth = 3; g.beginPath();
+    st.forEach((s, i) => { const u = i / (st.length - 1); i ? g.lineTo(x(u), y(s)) : g.moveTo(x(u), y(s)); });
+    g.stroke();
+  }
+}
+
+// ---------- main flow ----------
+const TONE_NAMES = { 1: "1 (high, flat)", 2: "2 (rising)", 3: "3 (low / dipping)", 4: "4 (falling)" };
+
+$("rec").onclick = async () => {
+  const target = current;
+  const tSyl = toneless(target), tTones = toneNums(target);
+  const single = tSyl.length === 1;
+  $("rec").disabled = true; $("rec").textContent = "Listening…";
+  $("result").innerHTML = "";
+
+  let alts, frames;
+  try {
+    [alts, frames] = await Promise.all([recognize(), capturePitch()]);
+  } catch (err) {
+    $("result").innerHTML = `<div class="row bad">Microphone error: ${err.message}. Open the page via http://localhost, not file://.</div>`;
+    $("rec").disabled = false; $("rec").textContent = "● Record (2.5 s)";
+    return;
+  }
+  $("rec").disabled = false; $("rec").textContent = "● Record (2.5 s)";
+
+  const rows = [];
+
+  // 1) Syllable check via speech recognition
+  if (alts === null) {
+    rows.push(`<div class="row muted">Syllable: not checked (no speech recognition in this browser).</div>`);
+  } else if (!alts.length) {
+    rows.push(`<div class="row bad">Syllable: nothing recognised. Try again, a bit louder.</div>`);
+  } else {
+    let hit = null;
+    for (const a of alts) {
+      const h = hanOnly(a);
+      if (!h) continue;
+      const i = containsSeq(toneless(h), tSyl);
+      if (i >= 0) { hit = { text: h, i }; break; }
+    }
+    const top = hanOnly(alts[0]) || alts[0];
+    if (hit) {
+      const heard = hit.text.slice(hit.i, hit.i + tSyl.length);
+      const heardTones = toneNums(heard);
+      const toneMatch = heardTones.every((t, j) => t === tTones[j] || tTones[j] === 0 || t === 0);
+      rows.push(`<div class="row"><span class="ok">Syllable ✓</span> recogniser heard “${hit.text}” (${marked(hit.text).join(" ")}).` +
+        (toneMatch ? "" : ` <span class="muted">Its character choice suggests tone ${heardTones.join(" ")} — weak evidence, see pitch check.</span>`) + `</div>`);
+    } else {
+      rows.push(`<div class="row"><span class="bad">Syllable ✗</span> heard “${top}” (${marked(top).join(" ")}), expected ${tSyl.join(" ")}.` +
+        (single ? ` <span class="muted">Lone syllables are often misheard; if you're sure, try a two-character word.</span>` : "") + `</div>`);
+    }
+  }
+
+  // 2) Tone check via pitch contour (single syllables only)
+  const contour = extractContour(frames);
+  if (!contour) {
+    rows.push(`<div class="row bad">Tone: not enough voiced sound detected. Hold the syllable a little longer.</div>`);
+    drawPlot(null, single ? tTones[0] : null);
+  } else {
+    const ref = speakerRef(contour.medianHz);
+    const st = contour.hz.map((h) => 12 * Math.log2(h / ref));
+    const level = 12 * Math.log2(contour.medianHz / ref);
+    addCalib(contour.medianHz);
+    drawPlot(st, single ? tTones[0] : null);
+
+    if (!single) {
+      rows.push(`<div class="row muted">Tone: automatic tone check is single-syllable only in this demo (multi-syllable needs syllable segmentation). Your pitch curve is shown below.</div>`);
+    } else if (!TONE_NAMES[tTones[0]]) {
+      rows.push(`<div class="row muted">Tone: neutral tone — not checked.</div>`);
+    } else {
+      const got = classifyTone(st, level);
+      const want = tTones[0];
+      rows.push(got === want
+        ? `<div class="row"><span class="ok">Tone ✓</span> sounded like tone ${TONE_NAMES[got]}.</div>`
+        : `<div class="row"><span class="bad">Tone ✗</span> expected tone ${TONE_NAMES[want]}, sounded like tone ${TONE_NAMES[got]}.</div>`);
+    }
+  }
+
+  $("result").innerHTML = rows.join("");
+};
+
+selectTarget(current);
+showCalib();
+</script>
+</body>
+</html>
