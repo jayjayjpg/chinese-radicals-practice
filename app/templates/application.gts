@@ -1,12 +1,11 @@
 import { pageTitle } from 'ember-page-title';
-import RecordingPanel from 'chinese-radicals-practice/components/recording-panel';
+import PracticePage from 'chinese-radicals-practice/components/practice-page';
 
 <template>
-  {{pageTitle "Mandarin pronunciation practice"}}
+  {{pageTitle "Kangxi radicals pronunciation practice"}}
   <main>
-    <h1>Mandarin pronunciation practice</h1>
-    <p>Record yourself saying a word, then play it back.</p>
-    <RecordingPanel />
+    <h1>Kangxi radicals pronunciation practice</h1>
+    <PracticePage />
   </main>
 
   {{outlet}}
