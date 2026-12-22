@@ -9,6 +9,15 @@ import {
   type RecognitionResult,
   type RecognitionSession,
 } from 'chinese-radicals-practice/utils/speech-recognition';
+import type { Radical } from 'chinese-radicals-practice/data/radicals';
+import {
+  evaluatePronunciation,
+  type Evaluation,
+} from 'chinese-radicals-practice/utils/pronunciation';
+import {
+  addSpeakerSample,
+  speakerReferenceHz,
+} from 'chinese-radicals-practice/utils/speaker-pitch';
 
 export interface Recording {
   id: number;
@@ -20,6 +29,10 @@ export interface Recording {
   pitch: PitchFrame[];
   /** `null` when the browser has no speech recognition. */
   recognition: RecognitionResult | null;
+  /** The radical selected when recording started, if any. */
+  target: Radical | null;
+  /** Pronunciation check against `target`; `null` without a target. */
+  evaluation: Evaluation | null;
 }
 
 interface ActiveSession {
@@ -29,6 +42,7 @@ interface ActiveSession {
   chunks: Blob[];
   pitchTracker: PitchTracker;
   recognition: RecognitionSession | null;
+  target: Radical | null;
   startedAt: number;
 }
 
@@ -36,6 +50,7 @@ interface ActiveSession {
  * Records from the microphone, keeping three things in parallel:
  * the raw audio (for playback), a pitch track (pitchy) and a speech
  * recognition transcript (Web Speech API, zh-CN).
+ * When started with a target radical, the recording is checked against it.
  */
 export default class VoiceRecorderService extends Service {
   @tracked isStarting = false;
@@ -54,7 +69,7 @@ export default class VoiceRecorderService extends Service {
     );
   }
 
-  async start(lang = 'zh-CN'): Promise<void> {
+  async start(target: Radical | null = null, lang = 'zh-CN'): Promise<void> {
     if (this.#session || this.isStarting) return;
     if (!this.isSupported) {
       this.error = 'This browser cannot record audio.';
@@ -96,6 +111,7 @@ export default class VoiceRecorderService extends Service {
         chunks,
         pitchTracker,
         recognition,
+        target,
         startedAt: performance.now(),
       };
       this.isRecording = true;
@@ -132,6 +148,18 @@ export default class VoiceRecorderService extends Service {
         ? await session.recognition.result
         : null;
 
+      // Evaluate against the speaker's usual pitch *before* adding this
+      // recording to it, then remember this recording's pitch.
+      const evaluation = session.target
+        ? evaluatePronunciation(
+            session.target,
+            recognition,
+            pitch,
+            speakerReferenceHz(),
+          )
+        : null;
+      if (evaluation?.tone.medianHz) addSpeakerSample(evaluation.tone.medianHz);
+
       const blob = new Blob(session.chunks, {
         type: session.mediaRecorder.mimeType,
       });
@@ -143,6 +171,8 @@ export default class VoiceRecorderService extends Service {
         audioUrl: URL.createObjectURL(blob),
         pitch,
         recognition,
+        target: session.target,
+        evaluation,
       };
 
       this.recordings = [recording, ...this.recordings];
