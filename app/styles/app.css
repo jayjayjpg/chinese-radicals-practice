@@ -1,0 +1,37 @@
+/* Placeholder styles. The UI is not designed yet. */
+body {
+  font-family: system-ui, sans-serif;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.warning,
+.error {
+  color: #b00020;
+}
+
+.recordings li {
+  margin: 16px 0;
+  padding-top: 12px;
+  border-top: 1px solid #ddd;
+}
+
+.recordings dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+}
+
+.recordings dt {
+  font-weight: 600;
+}
+
+.recordings dd {
+  margin: 0;
+}
+
+.alternatives {
+  color: #666;
+  font-size: 0.85em;
+}
