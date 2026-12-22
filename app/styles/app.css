@@ -1,20 +1,67 @@
 /* Placeholder styles. The UI is not designed yet. */
 body {
   font-family: system-ui, sans-serif;
-  max-width: 720px;
+  max-width: 1080px;
   margin: 0 auto;
   padding: 24px;
 }
 
 .warning,
-.error {
+.error,
+.bad {
   color: #b00020;
 }
 
+.ok {
+  color: #1a7f37;
+}
+
+/* Practice panel stays in view while scrolling the grid. */
+.recording-panel {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 12px 16px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.selected-radical {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.selected-radical .radical-character {
+  font-size: 3rem;
+}
+
+.calibration,
+.meta {
+  color: #666;
+  font-size: 0.85em;
+}
+
+button.link {
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.recordings {
+  padding-left: 20px;
+}
+
 .recordings li {
-  margin: 16px 0;
-  padding-top: 12px;
-  border-top: 1px solid #ddd;
+  margin: 12px 0;
+  padding-top: 8px;
+  border-top: 1px solid #eee;
 }
 
 .recordings dl {
@@ -31,7 +78,79 @@ body {
   margin: 0;
 }
 
-.alternatives {
+.verdict {
+  font-weight: 600;
+}
+
+.contour {
+  display: block;
+  margin-top: 4px;
+  background: #fafafa;
+}
+
+.contour polyline {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.contour .target {
+  stroke: #999;
+  stroke-dasharray: 4 4;
+}
+
+.contour .spoken {
+  stroke: #b00020;
+}
+
+/* Radical tiles */
+.radical-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.radical-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 8px 4px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.radical-tile:hover {
+  border-color: #999;
+}
+
+.radical-tile[aria-pressed="true"] {
+  border-color: #222;
+  outline: 2px solid #222;
+}
+
+.radical-number {
+  align-self: flex-start;
+  color: #999;
+  font-size: 0.7em;
+}
+
+.radical-tile .radical-character {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.radical-pinyin {
+  font-weight: 600;
+}
+
+.radical-tone,
+.radical-meaning {
   color: #666;
-  font-size: 0.85em;
+  font-size: 0.8em;
+  text-align: center;
 }

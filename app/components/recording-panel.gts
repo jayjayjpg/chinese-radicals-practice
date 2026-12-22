@@ -1,60 +1,197 @@
 import Component from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
 import { service } from '@ember/service';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
+import type Owner from '@ember/owner';
 import type VoiceRecorderService from 'chinese-radicals-practice/services/voice-recorder';
 import type { Recording } from 'chinese-radicals-practice/services/voice-recorder';
+import type { Radical } from 'chinese-radicals-practice/data/radicals';
 import { summarizePitch } from 'chinese-radicals-practice/utils/pitch-tracker';
 import { toPinyin } from 'chinese-radicals-practice/utils/pinyin';
 import { isSpeechRecognitionSupported } from 'chinese-radicals-practice/utils/speech-recognition';
+import {
+  hasMandarinVoice,
+  isSpeechSynthesisSupported,
+  speakMandarin,
+} from 'chinese-radicals-practice/utils/reference-audio';
+import {
+  MIN_SAMPLES,
+  resetSpeakerPitch,
+  speakerSampleCount,
+} from 'chinese-radicals-practice/utils/speaker-pitch';
+import {
+  TONE_DESCRIPTIONS,
+  type Tone,
+} from 'chinese-radicals-practice/utils/tone';
+
+interface Signature {
+  Args: {
+    /** The radical to practise. Recordings are checked against it. */
+    radical: Radical | null;
+  };
+}
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
-
-const transcriptOf = (r: Recording) => r.recognition?.bestTranscript ?? '';
-
-const pinyinOf = (r: Recording) => toPinyin(transcriptOf(r)).join(' ');
-
-const alternativesOf = (r: Recording) =>
-  (r.recognition?.results ?? []).map((alts) => alts.join(' / ')).join(' · ');
+const eq = (a: unknown, b: unknown) => a === b;
+const toneName = (tone: Tone | null) =>
+  tone ? `tone ${tone} (${TONE_DESCRIPTIONS[tone]})` : '';
+const pinyinOf = (text: string) => toPinyin(text).join(' ');
 
 const pitchSummaryOf = (r: Recording) => {
   const s = summarizePitch(r.pitch);
   if (s.medianHz === null) return `no voiced frames (${s.totalFrames} sampled)`;
-  return `${s.voicedFrames}/${s.totalFrames} voiced frames, median ${Math.round(s.medianHz)} Hz, range ${Math.round(s.minHz!)}–${Math.round(s.maxHz!)} Hz`;
+  return `${s.voicedFrames}/${s.totalFrames} voiced frames, median ${Math.round(s.medianHz)} Hz`;
 };
 
-export default class RecordingPanel extends Component {
+// --- pitch sparkline -------------------------------------------------------
+const W = 160;
+const H = 48;
+const RANGE = 9; // semitones above/below the speaker's usual pitch
+const yOf = (st: number) =>
+  H / 2 - (Math.max(-RANGE, Math.min(RANGE, st)) / RANGE) * (H / 2 - 2);
+const points = (values: readonly number[]) =>
+  values
+    .map(
+      (v, i) =>
+        `${((i / Math.max(1, values.length - 1)) * W).toFixed(1)},${yOf(v).toFixed(1)}`,
+    )
+    .join(' ');
+// Target shapes in Chao tone letters (1 lowest … 5 highest), 3 semitones per step.
+const TONE_SHAPES: Record<Tone, number[]> = {
+  1: [5, 5],
+  2: [3, 5],
+  3: [2, 1, 4],
+  4: [5, 1],
+};
+const targetPoints = (tone: Tone) =>
+  points(TONE_SHAPES[tone].map((c) => (c - 3) * 3));
+
+export default class RecordingPanel extends Component<Signature> {
   @service('voice-recorder') declare recorder: VoiceRecorderService;
 
+  @tracked mandarinVoiceAvailable = true;
+  @tracked isPlayingReference = false;
+  @tracked referenceError: string | null = null;
+  @tracked calibrationSamples = speakerSampleCount();
+
   speechSupported = isSpeechRecognitionSupported();
+  synthesisSupported = isSpeechSynthesisSupported();
+  minSamples = MIN_SAMPLES;
+
+  constructor(owner: Owner, args: Signature['Args']) {
+    super(owner, args);
+    void hasMandarinVoice().then((ok) => {
+      if (!this.isDestroying) this.mandarinVoiceAvailable = ok;
+    });
+  }
 
   get buttonLabel(): string {
     if (this.recorder.isStarting) return 'Starting…';
-    return this.recorder.isRecording ? '■ Stop' : '● Record';
+    if (this.recorder.isRecording) return '■ Stop';
+    return this.args.radical
+      ? `● Record “${this.args.radical.pinyin}”`
+      : '● Record';
   }
 
-  toggle = () => {
+  /** True when the reference audio reads a same-sounding common character instead. */
+  get usesStandIn(): boolean {
+    const r = this.args.radical;
+    return !!r && r.say !== r.character;
+  }
+
+  get isCalibrated(): boolean {
+    return this.calibrationSamples >= MIN_SAMPLES;
+  }
+
+  toggle = async () => {
     if (this.recorder.isRecording) {
-      void this.recorder.stop();
+      await this.recorder.stop();
+      if (!this.isDestroying) this.calibrationSamples = speakerSampleCount();
     } else {
-      void this.recorder.start();
+      await this.recorder.start(this.args.radical);
     }
+  };
+
+  playReference = async () => {
+    const radical = this.args.radical;
+    if (!radical) return;
+    this.referenceError = null;
+    this.isPlayingReference = true;
+    try {
+      await speakMandarin(radical.say);
+    } catch (e) {
+      if (!this.isDestroying) {
+        this.referenceError = e instanceof Error ? e.message : String(e);
+      }
+    } finally {
+      if (!this.isDestroying) this.isPlayingReference = false;
+    }
+  };
+
+  resetCalibration = () => {
+    resetSpeakerPitch();
+    this.calibrationSamples = 0;
   };
 
   remove = (recording: Recording) => this.recorder.remove(recording);
 
   <template>
-    <section class="recording-panel">
+    <section class="recording-panel" data-test-recording-panel>
       {{#unless this.recorder.isSupported}}
         <p class="warning" data-test-unsupported>This browser cannot record
           audio.</p>
       {{/unless}}
       {{#unless this.speechSupported}}
         <p class="warning" data-test-no-speech>
-          No speech recognition in this browser (try Chrome, Edge or Safari).
-          Audio and pitch are still recorded.
+          No speech recognition in this browser (try Chrome, Edge or Safari), so
+          only the tone is checked.
         </p>
       {{/unless}}
+
+      {{#if @radical}}
+        <div class="selected-radical" data-test-selected-radical>
+          <span
+            class="radical-character"
+            lang="zh"
+          >{{@radical.character}}</span>
+          <span>
+            <strong>{{@radical.pinyin}}</strong>
+            · tone
+            {{@radical.tone}}
+            ·
+            {{@radical.meaning}}
+            (radical
+            {{@radical.number}})
+          </span>
+        </div>
+
+        {{#if this.synthesisSupported}}
+          <button
+            type="button"
+            data-test-play-reference
+            disabled={{this.isPlayingReference}}
+            {{on "click" this.playReference}}
+          >▶ Hear it</button>
+          {{#unless this.mandarinVoiceAvailable}}
+            <span class="warning">No Mandarin voice found on this device; the
+              reference may sound wrong.</span>
+          {{/unless}}
+        {{else}}
+          <span class="warning">This browser cannot play the reference
+            pronunciation.</span>
+        {{/if}}
+        {{#if this.usesStandIn}}
+          <span class="meta" data-test-stand-in>Reads
+            <span lang="zh">{{@radical.say}}</span>, which sounds the same.</span>
+        {{/if}}
+        {{#if this.referenceError}}
+          <p class="error">{{this.referenceError}}</p>
+        {{/if}}
+      {{else}}
+        <p data-test-no-selection>Pick a radical below, listen to it, then
+          record yourself saying it.</p>
+      {{/if}}
 
       <button
         type="button"
@@ -65,6 +202,20 @@ export default class RecordingPanel extends Component {
         {{this.buttonLabel}}
       </button>
 
+      <p class="calibration">
+        {{#if this.isCalibrated}}
+          Your voice range is calibrated.
+        {{else}}
+          Calibrating your voice range ({{this.calibrationSamples}}/{{this.minSamples}}
+          recordings): until then a low, flat tone 3 may be read as tone 1.
+        {{/if}}
+        <button
+          type="button"
+          class="link"
+          {{on "click" this.resetCalibration}}
+        >Reset</button>
+      </p>
+
       {{#if this.recorder.error}}
         <p class="error" data-test-error>{{this.recorder.error}}</p>
       {{/if}}
@@ -72,32 +223,95 @@ export default class RecordingPanel extends Component {
       <ol class="recordings" data-test-recordings>
         {{#each this.recorder.recordings key="id" as |rec|}}
           <li data-test-recording>
-            {{! The user's own short recording has nothing to caption. }}
-            {{! template-lint-disable require-media-caption }}
-            <audio controls src={{rec.audioUrl}}></audio>
-            <dl>
-              <dt>Length</dt>
-              <dd>{{seconds rec.durationMs}}</dd>
-              <dt>Heard</dt>
-              <dd>
-                {{#if rec.recognition}}
-                  {{#if (transcriptOf rec)}}
-                    {{transcriptOf rec}}
-                    ({{pinyinOf rec}})
-                    <div class="alternatives">{{alternativesOf rec}}</div>
+            {{#if rec.evaluation}}
+              {{#let rec.evaluation as |ev|}}
+                <p
+                  class="verdict {{if ev.passed 'ok' 'bad'}}"
+                  data-test-verdict
+                >
+                  {{if ev.passed "✓ Well said:" "✗ Not quite:"}}
+                  <span lang="zh">{{rec.target.character}}</span>
+                  {{ev.target.pinyin}}
+                  (tone
+                  {{ev.target.tone}})
+                </p>
+                <dl>
+                  <dt>Syllable</dt>
+                  <dd data-test-syllable={{ev.syllable.status}}>
+                    {{#if (eq ev.syllable.status "match")}}
+                      <span class="ok">✓</span>
+                      heard
+                      <span lang="zh">{{ev.syllable.heard}}</span>
+                      ({{pinyinOf ev.syllable.heard}})
+                    {{else if (eq ev.syllable.status "mismatch")}}
+                      <span class="bad">✗</span>
+                      heard
+                      <span lang="zh">{{ev.syllable.heard}}</span>
+                      ({{pinyinOf ev.syllable.heard}})
+                    {{else if (eq ev.syllable.status "not-heard")}}
+                      <span class="bad">✗</span>
+                      nothing recognised, try again a little louder
+                    {{else}}
+                      not checked in this browser
+                    {{/if}}
+                  </dd>
+                  <dt>Tone</dt>
+                  <dd data-test-tone={{ev.tone.status}}>
+                    {{#if (eq ev.tone.status "match")}}
+                      <span class="ok">✓</span>
+                      {{toneName ev.tone.detected}}
+                    {{else if (eq ev.tone.status "mismatch")}}
+                      <span class="bad">✗</span>
+                      sounded like
+                      {{toneName ev.tone.detected}}, expected
+                      {{toneName ev.target.tone}}
+                    {{else}}
+                      <span class="bad">✗</span>
+                      not enough voiced sound, hold the syllable a little longer
+                    {{/if}}
+                    {{#if ev.tone.semitones.length}}
+                      <svg
+                        class="contour"
+                        viewBox="0 0 160 48"
+                        width="160"
+                        height="48"
+                        role="img"
+                        aria-label="Your pitch (solid) against the target tone shape (dashed)"
+                      >
+                        <polyline
+                          class="target"
+                          points={{targetPoints ev.target.tone}}
+                        />
+                        <polyline
+                          class="spoken"
+                          points={{points ev.tone.semitones}}
+                        />
+                      </svg>
+                    {{/if}}
+                  </dd>
+                </dl>
+              {{/let}}
+            {{else}}
+              <p class="verdict">Free recording (no radical selected)</p>
+              <dl>
+                <dt>Heard</dt>
+                <dd>
+                  {{#if rec.recognition.bestTranscript}}
+                    <span lang="zh">{{rec.recognition.bestTranscript}}</span>
+                    ({{pinyinOf rec.recognition.bestTranscript}})
                   {{else}}
                     nothing recognised
                   {{/if}}
-                  {{#if rec.recognition.error}}
-                    <span class="error">error: {{rec.recognition.error}}</span>
-                  {{/if}}
-                {{else}}
-                  not available
-                {{/if}}
-              </dd>
-              <dt>Pitch</dt>
-              <dd>{{pitchSummaryOf rec}}</dd>
-            </dl>
+                </dd>
+              </dl>
+            {{/if}}
+
+            {{! The user's own short recording has nothing to caption. }}
+            {{! template-lint-disable require-media-caption }}
+            <audio controls src={{rec.audioUrl}}></audio>
+            <p class="meta">{{seconds rec.durationMs}}
+              ·
+              {{pitchSummaryOf rec}}</p>
             <button
               type="button"
               {{on "click" (fn this.remove rec)}}
