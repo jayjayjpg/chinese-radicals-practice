@@ -27,10 +27,15 @@ export interface ToneDetection {
   medianHz: number;
 }
 
-/** Frames of silence allowed inside one syllable before it counts as a break. */
-const MAX_GAP_FRAMES = 3;
-/** Fewer voiced frames than this is too short to judge. */
-const MIN_VOICED_FRAMES = 8;
+// Limits are in milliseconds, not frames, because the number of pitch
+// checks per second follows the screen refresh rate (30–120 Hz or more).
+
+/** Unvoiced time allowed inside one syllable before it counts as a break. */
+export const MAX_GAP_MS = 60;
+/** A voiced stretch shorter than this is too short to judge. */
+export const MIN_VOICED_MS = 120;
+/** Fewer frames than this left after cleaning is too few to judge the shape. */
+export const MIN_CONTOUR_FRAMES = 5;
 
 export function median(values: readonly number[]): number {
   const s = [...values].sort((a, b) => a - b);
@@ -42,33 +47,97 @@ export function hzToSemitones(hz: number, referenceHz: number): number {
   return 12 * Math.log2(hz / referenceHz);
 }
 
+export type ContourFailure =
+  'no-voiced-frames' | 'run-too-short' | 'too-short-after-cleaning';
+
+export interface ContourAnalysis {
+  /** Number of separate voiced stretches (split by gaps longer than MAX_GAP_MS). */
+  runCount: number;
+  /**
+   * Longest voiced stretch, as frame indices (end exclusive) and duration
+   * from its first to its last voiced frame; `null` without voiced frames.
+   */
+  longestRun: {
+    start: number;
+    end: number;
+    voicedFrames: number;
+    durationMs: number;
+  } | null;
+  /** Voiced frames left after dropping octave jumps. */
+  afterOctaveFilter: number;
+  /** Frames left after trimming the unstable start and end. */
+  afterTrim: number;
+  /** The cleaned contour in Hz, or `null` if too short. */
+  contour: number[] | null;
+  failure: ContourFailure | null;
+}
+
 /**
  * Picks the longest voiced stretch (the syllable), drops octave errors,
- * smooths it and trims the unstable start and end. Returns Hz values,
- * or `null` if there is too little voiced sound.
+ * smooths it and trims the unstable start and end. Reports each step, so
+ * a failure can be explained.
  */
-export function extractSyllableContour(
+export function analyzeSyllableContour(
   frames: readonly PitchFrame[],
-): number[] | null {
-  let best: number[] = [];
-  let current: number[] = [];
-  let gap = 0;
-  for (const f of frames) {
-    if (f.hz !== null) {
-      current.push(f.hz);
-      gap = 0;
-    } else if (current.length && ++gap > MAX_GAP_FRAMES) {
-      if (current.length > best.length) best = current;
-      current = [];
-      gap = 0;
+): ContourAnalysis {
+  type Run = {
+    start: number;
+    end: number;
+    hz: number[];
+    firstMs: number;
+    lastMs: number;
+  };
+  const runs: Run[] = [];
+  let current: Run | null = null;
+  for (let i = 0; i < frames.length; i++) {
+    const { hz, timeMs } = frames[i]!;
+    if (hz !== null) {
+      current ??= {
+        start: i,
+        end: i + 1,
+        hz: [],
+        firstMs: timeMs,
+        lastMs: timeMs,
+      };
+      current.hz.push(hz);
+      current.end = i + 1;
+      current.lastMs = timeMs;
+    } else if (current && timeMs - current.lastMs > MAX_GAP_MS) {
+      runs.push(current);
+      current = null;
     }
   }
-  if (current.length > best.length) best = current;
-  if (best.length < MIN_VOICED_FRAMES) return null;
+  if (current) runs.push(current);
+
+  const empty = { afterOctaveFilter: 0, afterTrim: 0, contour: null };
+  if (runs.length === 0) {
+    return {
+      runCount: 0,
+      longestRun: null,
+      ...empty,
+      failure: 'no-voiced-frames',
+    };
+  }
+
+  const best = runs.reduce((a, b) => (b.hz.length > a.hz.length ? b : a));
+  const longestRun = {
+    start: best.start,
+    end: best.end,
+    voicedFrames: best.hz.length,
+    durationMs: best.lastMs - best.firstMs,
+  };
+  if (longestRun.durationMs < MIN_VOICED_MS) {
+    return {
+      runCount: runs.length,
+      longestRun,
+      ...empty,
+      failure: 'run-too-short',
+    };
+  }
 
   // Pitch trackers sometimes jump an octave; drop anything far from the median.
-  const mid = median(best);
-  const steady = best.filter((hz) => Math.abs(hzToSemitones(hz, mid)) < 7);
+  const mid = median(best.hz);
+  const steady = best.hz.filter((hz) => Math.abs(hzToSemitones(hz, mid)) < 7);
 
   // 5-point median filter.
   const smoothed = steady.map((_, i) =>
@@ -77,7 +146,22 @@ export function extractSyllableContour(
 
   const cut = Math.floor(smoothed.length * 0.1);
   const trimmed = smoothed.slice(cut, smoothed.length - cut);
-  return trimmed.length >= 6 ? trimmed : null;
+  const ok = trimmed.length >= MIN_CONTOUR_FRAMES;
+  return {
+    runCount: runs.length,
+    longestRun,
+    afterOctaveFilter: steady.length,
+    afterTrim: trimmed.length,
+    contour: ok ? trimmed : null,
+    failure: ok ? null : 'too-short-after-cleaning',
+  };
+}
+
+/** The cleaned syllable contour in Hz, or `null` if there is too little voiced sound. */
+export function extractSyllableContour(
+  frames: readonly PitchFrame[],
+): number[] | null {
+  return analyzeSyllableContour(frames).contour;
 }
 
 /**

@@ -7,9 +7,13 @@ import type Owner from '@ember/owner';
 import type VoiceRecorderService from 'chinese-radicals-practice/services/voice-recorder';
 import type { Recording } from 'chinese-radicals-practice/services/voice-recorder';
 import type { Radical } from 'chinese-radicals-practice/data/radicals';
+import PitchDiagnostics from 'chinese-radicals-practice/components/pitch-diagnostics';
 import { summarizePitch } from 'chinese-radicals-practice/utils/pitch-tracker';
 import { toPinyin } from 'chinese-radicals-practice/utils/pinyin';
-import { isSpeechRecognitionSupported } from 'chinese-radicals-practice/utils/speech-recognition';
+import {
+  describeRecognitionError,
+  isSpeechRecognitionSupported,
+} from 'chinese-radicals-practice/utils/speech-recognition';
 import {
   hasMandarinVoice,
   isSpeechSynthesisSupported,
@@ -31,6 +35,13 @@ interface Signature {
     radical: Radical | null;
   };
 }
+
+/** Open the debug view straight away when no syllable could be found. */
+const tonelessResult = (r: Recording) =>
+  r.evaluation?.tone.status === 'not-heard';
+
+const recognitionErrorText = (code: string | null) =>
+  code ? describeRecognitionError(code) : '';
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 const eq = (a: unknown, b: unknown) => a === b;
@@ -87,7 +98,7 @@ export default class RecordingPanel extends Component<Signature> {
   }
 
   get buttonLabel(): string {
-    if (this.recorder.isStarting) return 'Starting…';
+    if (this.recorder.isStarting) return 'Opening microphone…';
     if (this.recorder.isRecording) return '■ Stop';
     return this.args.radical
       ? `● Record “${this.args.radical.pinyin}”`
@@ -135,6 +146,12 @@ export default class RecordingPanel extends Component<Signature> {
   };
 
   remove = (recording: Recording) => this.recorder.remove(recording);
+
+  releaseMicrophone = () => this.recorder.releaseMicrophone();
+
+  get micIdleSeconds(): number {
+    return Math.round(this.recorder.micIdleReleaseMs / 1000);
+  }
 
   <template>
     <section class="recording-panel" data-test-recording-panel>
@@ -202,6 +219,28 @@ export default class RecordingPanel extends Component<Signature> {
         {{this.buttonLabel}}
       </button>
 
+      {{#if this.recorder.isStarting}}
+        <p class="recording-status" data-test-recording-status="starting">
+          Opening the microphone… wait for “Speak now”.
+        </p>
+      {{else if this.recorder.isRecording}}
+        <p class="recording-status live" data-test-recording-status="recording">
+          ● Speak now
+        </p>
+      {{else if this.recorder.micOpen}}
+        <p class="mic-status" data-test-mic-open>
+          The microphone stays on for
+          {{this.micIdleSeconds}}
+          s between recordings, so the next one starts instantly.
+          <button
+            type="button"
+            class="link"
+            data-test-release-mic
+            {{on "click" this.releaseMicrophone}}
+          >Turn it off now</button>
+        </p>
+      {{/if}}
+
       <p class="calibration">
         {{#if this.isCalibrated}}
           Your voice range is calibrated.
@@ -251,6 +290,9 @@ export default class RecordingPanel extends Component<Signature> {
                     {{else if (eq ev.syllable.status "not-heard")}}
                       <span class="bad">✗</span>
                       nothing recognised, try again a little louder
+                    {{else if (eq ev.syllable.status "error")}}
+                      not checked:
+                      {{recognitionErrorText ev.syllable.error}}
                     {{else}}
                       not checked in this browser
                     {{/if}}
@@ -312,6 +354,14 @@ export default class RecordingPanel extends Component<Signature> {
             <p class="meta">{{seconds rec.durationMs}}
               ·
               {{pitchSummaryOf rec}}</p>
+            <details
+              class="diagnostics"
+              open={{tonelessResult rec}}
+              data-test-diagnostics-toggle
+            >
+              <summary>Diagnostics</summary>
+              <PitchDiagnostics @recording={{rec}} />
+            </details>
             <button
               type="button"
               {{on "click" (fn this.remove rec)}}

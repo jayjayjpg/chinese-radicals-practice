@@ -99,3 +99,19 @@ export function startRecognition(
     result,
   };
 }
+
+const ERROR_DESCRIPTIONS: Record<string, string> = {
+  network:
+    "the browser couldn't reach its online speech service (offline, VPN, firewall or ad blocker?)",
+  'not-allowed': 'microphone access for speech recognition was blocked',
+  'service-not-allowed':
+    'this browser does not allow speech recognition here (some Chromium-based browsers lack it)',
+  'audio-capture': 'speech recognition could not get audio from the microphone',
+  'language-not-supported':
+    'Mandarin (zh-CN) is not supported by this speech service',
+};
+
+/** A plain-language explanation of a speech recognition error code. */
+export function describeRecognitionError(code: string): string {
+  return ERROR_DESCRIPTIONS[code] ?? `speech recognition failed (${code})`;
+}

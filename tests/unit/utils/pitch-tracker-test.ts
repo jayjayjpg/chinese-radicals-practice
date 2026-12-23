@@ -1,7 +1,13 @@
 import { module, test } from 'qunit';
 import { summarizePitch } from 'chinese-radicals-practice/utils/pitch-tracker';
 
-const frame = (hz: number | null) => ({ timeMs: 0, hz, clarity: 1, rms: 0.1 });
+const frame = (hz: number | null) => ({
+  timeMs: 0,
+  hz,
+  rawHz: hz ?? 0,
+  clarity: 1,
+  rms: 0.1,
+});
 
 module('Unit | Utility | pitch-tracker', function () {
   test('summarizePitch ignores unvoiced frames', function (assert) {

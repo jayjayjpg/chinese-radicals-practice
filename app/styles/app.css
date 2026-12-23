@@ -154,3 +154,105 @@ button.link {
   font-size: 0.8em;
   text-align: center;
 }
+
+/* Diagnostics (debug view) */
+.diagnostics summary {
+  cursor: pointer;
+  color: #666;
+  font-size: 0.85em;
+}
+
+.pitch-diagnostics {
+  margin-top: 8px;
+  font-size: 0.85em;
+}
+
+.pitch-diagnostics .issues {
+  padding-left: 18px;
+}
+
+.pitch-diagnostics .notes {
+  color: #666;
+}
+
+.diagnostics-chart {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: #fafafa;
+}
+
+.diagnostics-chart .run {
+  fill: #fde7e9;
+}
+
+.diagnostics-chart .voiced {
+  fill: #b00020;
+}
+
+.diagnostics-chart .rejected {
+  fill: #aaa;
+}
+
+.diagnostics-chart polyline {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.diagnostics-chart .clarity {
+  stroke: #1f5fbf;
+}
+
+.diagnostics-chart .volume {
+  stroke: #1a7f37;
+}
+
+.diagnostics-chart .threshold {
+  stroke: #666;
+  stroke-dasharray: 3 3;
+}
+
+.diagnostics-chart text {
+  font-size: 9px;
+  fill: #666;
+}
+
+.diagnostics-chart .lane {
+  text-anchor: end;
+}
+
+.diagnostics-chart .axis.end {
+  text-anchor: end;
+}
+
+.pitch-diagnostics .legend,
+.pitch-diagnostics .muted {
+  color: #666;
+}
+
+.diagnostics-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 10px;
+}
+
+.diagnostics-facts dt {
+  font-weight: 600;
+}
+
+.diagnostics-facts dd {
+  margin: 0;
+}
+
+.recording-status {
+  font-weight: 600;
+}
+
+.recording-status.live {
+  color: #b00020;
+}
+
+.mic-status {
+  color: #666;
+  font-size: 0.85em;
+}

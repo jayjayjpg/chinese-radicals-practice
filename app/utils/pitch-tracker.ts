@@ -1,44 +1,93 @@
 import { PitchDetector } from 'pitchy';
 
-export interface PitchFrame {
+/** One pitch check as measured, before deciding whether it is voiced. */
+export interface RawPitchFrame {
   /** Milliseconds since tracking started. */
   timeMs: number;
-  /** Detected fundamental frequency, or `null` if the frame was unvoiced or silent. */
-  hz: number | null;
+  /** pitchy's pitch estimate (0 if it found none). */
+  rawHz: number;
   /** pitchy's confidence (0–1). */
   clarity: number;
   /** Loudness of the frame (root mean square). */
   rms: number;
 }
 
-export interface PitchTrackerOptions {
+/** A pitch check after thresholds were applied. */
+export interface PitchFrame extends RawPitchFrame {
+  /** The pitch if the frame counts as voiced, otherwise `null`. */
+  hz: number | null;
+}
+
+export interface PitchThresholds {
   /** Below this clarity a frame counts as unvoiced. */
-  minClarity?: number;
+  minClarity: number;
   /** Below this loudness a frame counts as silence. */
-  minRms?: number;
+  minRms: number;
   /** Range of plausible speaking pitch, in Hz. */
-  minHz?: number;
-  maxHz?: number;
+  minHz: number;
+  maxHz: number;
+}
+
+/**
+ * Thresholds before adapting to a recording. The volume threshold is the
+ * most a recording can get: see ./voicing for how it is lowered to suit
+ * the background noise of each recording.
+ */
+export const DEFAULT_THRESHOLDS: Readonly<PitchThresholds> = {
+  minClarity: 0.7,
+  minRms: 0.01,
+  minHz: 60,
+  maxHz: 500,
+};
+
+export interface FrameJudgement {
+  tooQuiet: boolean;
+  unclear: boolean;
+  outOfRange: boolean;
+  voiced: boolean;
+}
+
+/** Which thresholds a frame passes. A frame can fail several at once. */
+export function judgeFrame(
+  frame: Pick<RawPitchFrame, 'rawHz' | 'clarity' | 'rms'>,
+  t: PitchThresholds,
+): FrameJudgement {
+  const tooQuiet = frame.rms < t.minRms;
+  const unclear = frame.clarity < t.minClarity;
+  const outOfRange = frame.rawHz < t.minHz || frame.rawHz > t.maxHz;
+  return {
+    tooQuiet,
+    unclear,
+    outOfRange,
+    voiced: !tooQuiet && !unclear && !outOfRange,
+  };
+}
+
+/** Marks each frame voiced (with its pitch) or unvoiced (`hz: null`). */
+export function applyThresholds(
+  frames: readonly RawPitchFrame[],
+  t: PitchThresholds,
+): PitchFrame[] {
+  return frames.map((f) => ({
+    ...f,
+    hz: judgeFrame(f, t).voiced ? f.rawHz : null,
+  }));
+}
+
+export interface PitchTrackerOptions {
   /** Analysis window size in samples (power of two). */
   windowSize?: number;
 }
 
-const DEFAULTS: Required<PitchTrackerOptions> = {
-  minClarity: 0.85,
-  minRms: 0.01,
-  minHz: 60,
-  maxHz: 500,
-  windowSize: 2048,
-};
-
 /**
- * Samples the pitch of a live audio source on every animation frame using pitchy.
- * Everything runs in the browser; no audio leaves the device.
+ * Samples the pitch of a live audio source on every animation frame using
+ * pitchy, keeping the raw measurements. Everything runs in the browser; no
+ * audio leaves the device.
  */
 export class PitchTracker {
-  readonly frames: PitchFrame[] = [];
+  readonly frames: RawPitchFrame[] = [];
+  readonly windowSize: number;
 
-  #options: Required<PitchTrackerOptions>;
   #analyser: AnalyserNode;
   #buffer: Float32Array<ArrayBuffer>;
   #detector: PitchDetector<Float32Array<ArrayBuffer>>;
@@ -49,11 +98,11 @@ export class PitchTracker {
   constructor(
     context: AudioContext,
     source: AudioNode,
-    options: PitchTrackerOptions = {},
+    { windowSize = 2048 }: PitchTrackerOptions = {},
   ) {
-    this.#options = { ...DEFAULTS, ...options };
+    this.windowSize = windowSize;
     this.#analyser = context.createAnalyser();
-    this.#analyser.fftSize = this.#options.windowSize;
+    this.#analyser.fftSize = windowSize;
     source.connect(this.#analyser);
     this.#buffer = new Float32Array(this.#analyser.fftSize);
     this.#detector = PitchDetector.forFloat32Array(this.#analyser.fftSize);
@@ -71,7 +120,7 @@ export class PitchTracker {
   }
 
   /** Stops sampling and returns all frames collected. */
-  stop(): PitchFrame[] {
+  stop(): RawPitchFrame[] {
     if (this.#rafId !== null) cancelAnimationFrame(this.#rafId);
     this.#rafId = null;
     this.#analyser.disconnect();
@@ -79,23 +128,20 @@ export class PitchTracker {
   }
 
   #sample(): void {
-    const { minClarity, minRms, minHz, maxHz } = this.#options;
     this.#analyser.getFloatTimeDomainData(this.#buffer);
 
     let sumSquares = 0;
     for (const x of this.#buffer) sumSquares += x * x;
     const rms = Math.sqrt(sumSquares / this.#buffer.length);
 
-    const [hz, clarity] = this.#detector.findPitch(
+    const [rawHz, clarity] = this.#detector.findPitch(
       this.#buffer,
       this.#sampleRate,
     );
-    const voiced =
-      clarity >= minClarity && rms >= minRms && hz >= minHz && hz <= maxHz;
 
     this.frames.push({
       timeMs: performance.now() - this.#startedAt,
-      hz: voiced ? hz : null,
+      rawHz,
       clarity,
       rms,
     });
