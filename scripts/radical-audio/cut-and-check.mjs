@@ -32,12 +32,22 @@ const { detectTone, analyzeSyllableContour } = await import(
   path.join(root, 'app/utils/tone.ts')
 );
 
-const [manifestPath, sentenceDir, cutDir, reportPath] = process.argv.slice(2);
-if (!reportPath) {
-  throw new Error(
-    'usage: cut-and-check.mjs MANIFEST SENTENCE_DIR CUT_DIR REPORT',
-  );
-}
+const USAGE = `usage:
+  cut-and-check.mjs MANIFEST SENTENCE_DIR CUT_DIR REPORT
+  cut-and-check.mjs --recheck MANIFEST CLIP_DIR REPORT NUMBERS...`;
+const recheck = process.argv[2] === '--recheck';
+const args = process.argv.slice(recheck ? 3 : 2);
+const [manifestPath] = args;
+const [sentenceDir, cutDir, reportPath] = recheck
+  ? [null, args[1], args[2]]
+  : args.slice(1, 4);
+const recheckNumbers = recheck ? args.slice(3).map(Number) : [];
+if (!reportPath || (recheck && !recheckNumbers.length)) throw new Error(USAGE);
+// The voice's usual pitch for the tone check; measured from the clips when
+// not given (only meaningful when all radicals are generated).
+const fixedRefHz = process.env.VOICE_REF_HZ
+  ? Number(process.env.VOICE_REF_HZ)
+  : null;
 const radicals = new Map(
   JSON.parse(fs.readFileSync(manifestPath, 'utf8')).map((r) => [r.number, r]),
 );
@@ -256,111 +266,180 @@ const median = (values) => {
   return s.length ? s[Math.floor(s.length / 2)] : null;
 };
 
-// --- Takes ---------------------------------------------------------------------
-const takes = JSON.parse(
-  fs.readFileSync(path.join(sentenceDir, 'takes.json'), 'utf8'),
-);
-const work = path.join(tmp, 'takes');
-fs.mkdirSync(work);
-const candidates = []; // every take of every radical
-for (const take of takes) {
-  const dir = path.join(sentenceDir, take.id);
-  for (const file of fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith('.wav'))
-    .sort()) {
-    const radical = radicals.get(parseInt(file, 10));
-    if (!radical) continue;
-    const full = transcribe(to16k(path.join(dir, file)));
-    const candidate = {
-      number: radical.number,
-      take: take.id,
-      sentence: full.text,
-    };
-    candidates.push(candidate);
-    if (!full.timestamps || full.timestamps.length < 2) {
-      candidate.problem = 'could not locate the radical in the sentence';
-      continue;
-    }
-    const clip = cutRadical(
-      readWav(path.join(dir, file)),
-      full.timestamps,
-      take.position,
-    );
-    candidate.file = path.join(work, `${take.id}-${file}`);
-    writeWav(candidate.file, clip);
-    const heard = transcribe(to16k(candidate.file)).text;
+// --- Report ------------------------------------------------------------------
+/** Replaces these radicals' entries in the report, keeping all others. */
+function writeReport(updated, refHz, extra = {}) {
+  const previous = fs.existsSync(reportPath)
+    ? JSON.parse(fs.readFileSync(reportPath, 'utf8'))
+    : { summary: {}, clips: [] };
+  const byNumber = new Map(previous.clips.map((c) => [c.number, c]));
+  for (const c of updated)
+    byNumber.set(c.number, { ...byNumber.get(c.number), ...c });
+  const clips = [...byNumber.values()].sort((a, b) => a.number - b.number);
+  const count = (key) => clips.filter((c) => c[key]).length;
+  const summary = {
+    ...previous.summary,
+    clips: clips.length,
+    syllableOk: count('syllableOk'),
+    singleSyllable: count('singleSyllable'),
+    toneOk: count('toneOk'),
+    voiceRefHz: Math.round(refHz ?? previous.summary.voiceRefHz ?? 0),
+    ...extra,
+  };
+  fs.writeFileSync(
+    reportPath,
+    JSON.stringify({ summary, clips }, null, 2) + '\n',
+  );
+  console.log(JSON.stringify({ ...summary, takes: undefined }));
+}
+
+/** Checks finished clips again (e.g. after shape-tone3.py) and updates the report. */
+function recheckClips() {
+  const previous = fs.existsSync(reportPath)
+    ? JSON.parse(fs.readFileSync(reportPath, 'utf8'))
+    : { summary: {} };
+  const refHz = fixedRefHz ?? previous.summary.voiceRefHz;
+  if (!refHz)
+    throw new Error('Set VOICE_REF_HZ: the report has no voice pitch yet.');
+  const updated = recheckNumbers.map((number) => {
+    const radical = radicals.get(number);
+    const file = path.join(cutDir, `${String(number).padStart(3, '0')}.wav`);
+    const clip = readWav(file);
+    const heard = transcribe(to16k(file)).text;
     const syllables = heardSyllables(heard);
-    Object.assign(candidate, {
+    const frames = pitchFrames(clip);
+    const detectedTone = detectTone(frames, refHz)?.tone ?? null;
+    return {
+      number,
       heard,
       syllableOk: syllables.includes(stripTone(radical.pinyin)),
       singleSyllable: syllables.length === 1,
+      detectedTone,
+      toneOk: detectedTone === radical.tone,
       durationMs: Math.round((clip.samples.length / clip.rate) * 1000),
-      frames: pitchFrames(clip),
+      reshaped: true,
+    };
+  });
+  fs.rmSync(tmp, { recursive: true });
+  writeReport(updated, refHz);
+}
+
+// --- Takes ---------------------------------------------------------------------
+function cutAndCheckTakes() {
+  const takes = JSON.parse(
+    fs.readFileSync(path.join(sentenceDir, 'takes.json'), 'utf8'),
+  );
+  const work = path.join(tmp, 'takes');
+  fs.mkdirSync(work);
+  const candidates = []; // every take of every radical
+  for (const take of takes) {
+    const dir = path.join(sentenceDir, take.id);
+    for (const file of fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith('.wav'))
+      .sort()) {
+      const radical = radicals.get(parseInt(file, 10));
+      if (!radical) continue;
+      const full = transcribe(to16k(path.join(dir, file)));
+      const candidate = {
+        number: radical.number,
+        take: take.id,
+        sentence: full.text,
+      };
+      candidates.push(candidate);
+      if (!full.timestamps || full.timestamps.length < 2) {
+        candidate.problem = 'could not locate the radical in the sentence';
+        continue;
+      }
+      const clip = cutRadical(
+        readWav(path.join(dir, file)),
+        full.timestamps,
+        take.position,
+      );
+      candidate.file = path.join(work, `${take.id}-${file}`);
+      writeWav(candidate.file, clip);
+      const heard = transcribe(to16k(candidate.file)).text;
+      const syllables = heardSyllables(heard);
+      Object.assign(candidate, {
+        heard,
+        syllableOk: syllables.includes(stripTone(radical.pinyin)),
+        singleSyllable: syllables.length === 1,
+        durationMs: Math.round((clip.samples.length / clip.rate) * 1000),
+        frames: pitchFrames(clip),
+      });
+    }
+  }
+
+  // The voice's usual pitch, as the app calibrates a speaker.
+  const refHz =
+    fixedRefHz ??
+    median(
+      candidates
+        .filter((c) => c.frames)
+        .map((c) => median(c.frames.filter((f) => f.hz).map((f) => f.hz)))
+        .filter(Boolean),
+    );
+  for (const c of candidates) {
+    if (!c.frames) continue;
+    const radical = radicals.get(c.number);
+    c.detectedTone = detectTone(c.frames, refHz)?.tone ?? null;
+    c.toneOk = c.detectedTone === radical.tone;
+    c.toneProblem = analyzeSyllableContour(c.frames).failure;
+    delete c.frames;
+  }
+
+  // Best take per radical: right syllable first, then right tone, then no
+  // stray sounds; ties go to the earlier carrier.
+  const takeById = new Map(takes.map((t) => [t.id, t]));
+  const preferred = (c) =>
+    takeById.get(c.take).preferForTones?.includes(radicals.get(c.number).tone);
+  const score = (c) =>
+    (c.syllableOk ? 4 : 0) +
+    (c.toneOk ? 3 : 0) +
+    (c.singleSyllable ? 2 : 0) +
+    (preferred(c) ? 1 : 0);
+  fs.mkdirSync(cutDir, { recursive: true });
+  const clips = [];
+  for (const radical of radicals.values()) {
+    const mine = candidates.filter(
+      (c) => c.number === radical.number && c.file,
+    );
+    if (!mine.length) continue;
+    const best = mine.reduce((a, b) => (score(b) > score(a) ? b : a));
+    fs.copyFileSync(
+      best.file,
+      path.join(cutDir, `${String(radical.number).padStart(3, '0')}.wav`),
+    );
+    clips.push({
+      number: radical.number,
+      character: radical.character,
+      pinyin: radical.pinyin,
+      tone: radical.tone,
+      take: best.take,
+      heard: best.heard,
+      syllableOk: best.syllableOk,
+      singleSyllable: best.singleSyllable,
+      detectedTone: best.detectedTone,
+      toneOk: best.toneOk,
+      durationMs: best.durationMs,
+      otherTakes: mine
+        .filter((c) => c !== best)
+        .map(({ take, heard, detectedTone }) => ({
+          take,
+          heard,
+          detectedTone,
+        })),
     });
   }
-}
-
-// The voice's usual pitch, as the app calibrates a speaker.
-const refHz = median(
-  candidates
-    .filter((c) => c.frames)
-    .map((c) => median(c.frames.filter((f) => f.hz).map((f) => f.hz)))
-    .filter(Boolean),
-);
-for (const c of candidates) {
-  if (!c.frames) continue;
-  const radical = radicals.get(c.number);
-  c.detectedTone = detectTone(c.frames, refHz)?.tone ?? null;
-  c.toneOk = c.detectedTone === radical.tone;
-  c.toneProblem = analyzeSyllableContour(c.frames).failure;
-  delete c.frames;
-}
-
-// Best take per radical: right syllable first, then right tone, then no
-// stray sounds; ties go to the earlier carrier.
-const score = (c) =>
-  (c.syllableOk ? 4 : 0) + (c.toneOk ? 3 : 0) + (c.singleSyllable ? 2 : 0);
-fs.mkdirSync(cutDir, { recursive: true });
-const clips = [];
-for (const radical of radicals.values()) {
-  const mine = candidates.filter((c) => c.number === radical.number && c.file);
-  if (!mine.length) continue;
-  const best = mine.reduce((a, b) => (score(b) > score(a) ? b : a));
-  fs.copyFileSync(
-    best.file,
-    path.join(cutDir, `${String(radical.number).padStart(3, '0')}.wav`),
+  fs.rmSync(tmp, { recursive: true });
+  writeReport(
+    clips.map((c) => ({ ...c, reshaped: false })),
+    refHz,
+    {
+      takes: Object.fromEntries(takes.map((t) => [t.id, t.text])),
+    },
   );
-  clips.push({
-    number: radical.number,
-    character: radical.character,
-    pinyin: radical.pinyin,
-    tone: radical.tone,
-    take: best.take,
-    heard: best.heard,
-    syllableOk: best.syllableOk,
-    singleSyllable: best.singleSyllable,
-    detectedTone: best.detectedTone,
-    toneOk: best.toneOk,
-    durationMs: best.durationMs,
-    otherTakes: mine
-      .filter((c) => c !== best)
-      .map(({ take, heard, detectedTone }) => ({ take, heard, detectedTone })),
-  });
 }
-fs.rmSync(tmp, { recursive: true });
 
-const count = (key) => clips.filter((c) => c[key]).length;
-const summary = {
-  clips: clips.length,
-  syllableOk: count('syllableOk'),
-  singleSyllable: count('singleSyllable'),
-  toneOk: count('toneOk'),
-  voiceRefHz: Math.round(refHz ?? 0),
-  takes: Object.fromEntries(takes.map((t) => [t.id, t.text])),
-};
-fs.writeFileSync(
-  reportPath,
-  JSON.stringify({ summary, clips }, null, 2) + '\n',
-);
-console.log(JSON.stringify(summary));
+if (recheck) recheckClips();
+else cutAndCheckTakes();

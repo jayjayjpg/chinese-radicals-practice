@@ -22,10 +22,14 @@ import soundfile as sf
 # Carriers whose last word ends in -n give a cleaner cut before radicals that
 # start with a vowel (一 yī, 玉 yù). "start" avoids the slight fall at the end
 # of a sentence, which can make a first tone sound like a fourth.
+# "preferForTones": for these tones the take gets a small bonus. Third tones
+# after 读 (a falling fourth tone) often start with a high trace of it.
 CARRIERS = [
     {"id": "a", "text": "请跟我读，{}。", "position": "end"},  # repeat after me
-    {"id": "b", "text": "跟我念，{}。", "position": "end"},  # read after me
-    {"id": "c", "text": "请再听一遍，{}。", "position": "end"},  # once more
+    # read after me
+    {"id": "b", "text": "跟我念，{}。", "position": "end", "preferForTones": [3]},
+    # once more
+    {"id": "c", "text": "请再听一遍，{}。", "position": "end", "preferForTones": [3]},
     {"id": "d", "text": "{}，这个字。", "position": "start"},  # X, this character
 ]
 
