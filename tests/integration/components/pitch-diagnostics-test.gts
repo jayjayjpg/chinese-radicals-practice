@@ -22,9 +22,9 @@ function fakeRecording(pitch: PitchFrame[], diagnostics = setup()): Recording {
     blob: new Blob(),
     audioUrl: '',
     pitch,
-    recognition: null,
+    recognitions: [],
     target,
-    evaluation: evaluatePronunciation(target, null, pitch, null),
+    evaluation: evaluatePronunciation(target, [], pitch, null),
     diagnostics,
   };
 }

@@ -5,6 +5,13 @@ import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import type Owner from '@ember/owner';
 import type VoiceRecorderService from 'chinese-radicals-practice/services/voice-recorder';
+import type OfflineRecognizerService from 'chinese-radicals-practice/services/offline-recognizer';
+import OfflineRecognizerControl from 'chinese-radicals-practice/components/offline-recognizer-control';
+import {
+  ENGINE_NAMES,
+  type RecognitionEngine,
+  type SyllableCheck,
+} from 'chinese-radicals-practice/utils/pronunciation';
 import type { Recording } from 'chinese-radicals-practice/services/voice-recorder';
 import type { Radical } from 'chinese-radicals-practice/data/radicals';
 import PitchDiagnostics from 'chinese-radicals-practice/components/pitch-diagnostics';
@@ -43,6 +50,12 @@ const tonelessResult = (r: Recording) =>
 const recognitionErrorText = (code: string | null) =>
   code ? describeRecognitionError(code) : '';
 
+const engineName = (engine: RecognitionEngine | null) =>
+  engine ? ENGINE_NAMES[engine] : '';
+/** The other engines' checks, shown when more than one engine listened. */
+const otherChecks = (all: SyllableCheck[], deciding: SyllableCheck) =>
+  all.filter((c) => c !== deciding);
+
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 const eq = (a: unknown, b: unknown) => a === b;
 const toneName = (tone: Tone | null) =>
@@ -80,6 +93,7 @@ const targetPoints = (tone: Tone) =>
 
 export default class RecordingPanel extends Component<Signature> {
   @service('voice-recorder') declare recorder: VoiceRecorderService;
+  @service('offline-recognizer') declare offline: OfflineRecognizerService;
 
   @tracked mandarinVoiceAvailable = true;
   @tracked isPlayingReference = false;
@@ -92,6 +106,8 @@ export default class RecordingPanel extends Component<Signature> {
 
   constructor(owner: Owner, args: Signature['Args']) {
     super(owner, args);
+    // Users who downloaded the model before get it back from the cache.
+    this.offline.loadIfEnabled();
     void hasMandarinVoice().then((ok) => {
       if (!this.isDestroying) this.mandarinVoiceAvailable = ok;
     });
@@ -109,6 +125,11 @@ export default class RecordingPanel extends Component<Signature> {
   get usesStandIn(): boolean {
     const r = this.args.radical;
     return !!r && r.say !== r.character;
+  }
+
+  /** True when neither recogniser can check the syllable. */
+  get noRecognizer(): boolean {
+    return !this.speechSupported && this.offline.status !== 'ready';
   }
 
   get isCalibrated(): boolean {
@@ -159,12 +180,13 @@ export default class RecordingPanel extends Component<Signature> {
         <p class="warning" data-test-unsupported>This browser cannot record
           audio.</p>
       {{/unless}}
-      {{#unless this.speechSupported}}
+      {{#if this.noRecognizer}}
         <p class="warning" data-test-no-speech>
-          No speech recognition in this browser (try Chrome, Edge or Safari), so
-          only the tone is checked.
+          This browser has no speech recognition of its own, so only the tone is
+          checked. Download the speech model below to check syllables too.
         </p>
-      {{/unless}}
+      {{/if}}
+      <OfflineRecognizerControl />
 
       {{#if @radical}}
         <div class="selected-radical" data-test-selected-radical>
@@ -296,6 +318,27 @@ export default class RecordingPanel extends Component<Signature> {
                     {{else}}
                       not checked in this browser
                     {{/if}}
+                    {{#if ev.syllable.engine}}
+                      <span class="meta" data-test-syllable-engine>·
+                        {{engineName ev.syllable.engine}}</span>
+                    {{/if}}
+                    {{#each (otherChecks ev.syllables ev.syllable) as |other|}}
+                      <span
+                        class="meta other-engine"
+                        data-test-other-engine={{other.engine}}
+                      >
+                        {{engineName other.engine}}:
+                        {{#if (eq other.status "error")}}
+                          {{recognitionErrorText other.error}}
+                        {{else if other.heard}}
+                          heard
+                          <span lang="zh">{{other.heard}}</span>
+                          ({{pinyinOf other.heard}})
+                        {{else}}
+                          nothing recognised
+                        {{/if}}
+                      </span>
+                    {{/each}}
                   </dd>
                   <dt>Tone</dt>
                   <dd data-test-tone={{ev.tone.status}}>
@@ -337,14 +380,21 @@ export default class RecordingPanel extends Component<Signature> {
               <p class="verdict">Free recording (no radical selected)</p>
               <dl>
                 <dt>Heard</dt>
-                <dd>
-                  {{#if rec.recognition.bestTranscript}}
-                    <span lang="zh">{{rec.recognition.bestTranscript}}</span>
-                    ({{pinyinOf rec.recognition.bestTranscript}})
-                  {{else}}
-                    nothing recognised
-                  {{/if}}
-                </dd>
+                {{#each rec.recognitions as |r|}}
+                  <dd>
+                    {{#if r.result.bestTranscript}}
+                      <span lang="zh">{{r.result.bestTranscript}}</span>
+                      ({{pinyinOf r.result.bestTranscript}})
+                    {{else if r.result.error}}
+                      {{recognitionErrorText r.result.error}}
+                    {{else}}
+                      nothing recognised
+                    {{/if}}
+                    <span class="meta">· {{engineName r.engine}}</span>
+                  </dd>
+                {{else}}
+                  <dd>no speech recognition available</dd>
+                {{/each}}
               </dl>
             {{/if}}
 

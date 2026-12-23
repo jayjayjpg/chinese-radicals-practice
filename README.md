@@ -16,6 +16,12 @@ You will need the following things properly installed on your computer.
 - `git clone <repository-url>` this repository
 - `cd chinese-radicals-practice`
 - `npm install`
+- `npm run fetch:sense-voice` (optional): downloads the on-device speech
+  recognition model (SenseVoice-Small via sherpa-onnx, ~167 MB download,
+  ~245 MB unpacked) into the gitignored `vendor/sherpa-onnx/`. The dev server
+  serves it at `/sherpa-onnx/`, and `npm run build` copies it into `dist/`.
+  Without it, the app falls back to the browser's own speech recognition.
+  Licences: see `licenses/`.
 
 ## Running / Development
 
