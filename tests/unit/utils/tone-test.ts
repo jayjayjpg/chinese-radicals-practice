@@ -1,5 +1,6 @@
 import { module, test } from 'qunit';
 import {
+  analyzeSyllableContour,
   classifyTone,
   detectTone,
   extractSyllableContour,
@@ -16,14 +17,12 @@ function shape(points: number[], n = 30): number[] {
 }
 
 const framesFromSemitones = (st: number[], refHz = 200): PitchFrame[] => [
-  { timeMs: 0, hz: null, clarity: 0, rms: 0 },
-  ...st.map((s, i) => ({
-    timeMs: (i + 1) * 16,
-    hz: refHz * 2 ** (s / 12),
-    clarity: 0.95,
-    rms: 0.1,
-  })),
-  { timeMs: 999, hz: null, clarity: 0, rms: 0 },
+  { timeMs: 0, hz: null, rawHz: 0, clarity: 0, rms: 0 },
+  ...st.map((s, i) => {
+    const hz = refHz * 2 ** (s / 12);
+    return { timeMs: (i + 1) * 16, hz, rawHz: hz, clarity: 0.95, rms: 0.1 };
+  }),
+  { timeMs: 999, hz: null, rawHz: 0, clarity: 0, rms: 0 },
 ];
 
 module('Unit | Utility | tone', function () {
@@ -62,5 +61,61 @@ module('Unit | Utility | tone', function () {
     st[10] = 12;
     const contour = extractSyllableContour(framesFromSemitones(st))!;
     assert.true(contour.every((hz) => hz < 300));
+  });
+});
+
+module('Unit | Utility | tone | analyzeSyllableContour', function () {
+  const voiced = (n: number, from = 0) =>
+    Array.from({ length: n }, (_, i) => ({
+      timeMs: (from + i) * 16,
+      hz: 200,
+      rawHz: 200,
+      clarity: 0.95,
+      rms: 0.1,
+    }));
+  const gap = (n: number, from = 0) =>
+    Array.from({ length: n }, (_, i) => ({
+      timeMs: (from + i) * 16,
+      hz: null,
+      rawHz: 0,
+      clarity: 0,
+      rms: 0,
+    }));
+
+  test('reports no voiced frames', function (assert) {
+    const a = analyzeSyllableContour(gap(10));
+    assert.strictEqual(a.failure, 'no-voiced-frames');
+    assert.strictEqual(a.longestRun, null);
+  });
+
+  test('short gaps stay inside one run, long gaps split it', function (assert) {
+    const bridged = analyzeSyllableContour([
+      ...voiced(5),
+      ...gap(3, 5),
+      ...voiced(5, 8),
+    ]);
+    assert.strictEqual(bridged.runCount, 1);
+    assert.strictEqual(bridged.longestRun?.voicedFrames, 10);
+
+    const split = analyzeSyllableContour([
+      ...voiced(5),
+      ...gap(4, 5),
+      ...voiced(6, 9),
+    ]);
+    assert.strictEqual(split.runCount, 2);
+    assert.deepEqual(split.longestRun, {
+      start: 9,
+      end: 15,
+      voicedFrames: 6,
+      durationMs: 80,
+    });
+    assert.strictEqual(split.failure, 'run-too-short');
+  });
+
+  test('a long enough run gives a contour', function (assert) {
+    const a = analyzeSyllableContour([...gap(2), ...voiced(20, 2)]);
+    assert.strictEqual(a.failure, null);
+    assert.strictEqual(a.afterTrim, 16);
+    assert.strictEqual(a.contour?.length, 16);
   });
 });

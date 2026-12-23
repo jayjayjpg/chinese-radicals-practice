@@ -21,7 +21,14 @@ export interface PronunciationTarget {
   tone: Tone;
 }
 
-export type CheckStatus = 'match' | 'mismatch' | 'not-heard' | 'unavailable';
+/**
+ * - match / mismatch: checked, right or wrong
+ * - not-heard: nothing usable in the recording
+ * - unavailable: this browser cannot check it
+ * - error: the check itself failed (e.g. speech recognition had no network)
+ */
+export type CheckStatus =
+  'match' | 'mismatch' | 'not-heard' | 'unavailable' | 'error';
 
 export interface SyllableCheck {
   status: CheckStatus;
@@ -34,6 +41,8 @@ export interface SyllableCheck {
    * evidence only: the recogniser picks likely words, not exact tones.
    */
   recognizerTone: number | null;
+  /** Speech recognition error code when the status is "error", e.g. "network". */
+  error: string | null;
 }
 
 export interface ToneCheck {
@@ -47,7 +56,7 @@ export interface Evaluation {
   target: PronunciationTarget;
   syllable: SyllableCheck;
   tone: ToneCheck;
-  /** Syllable matched (or could not be checked in this browser) and tone matched. */
+  /** Syllable matched (or could not be checked) and tone matched. */
   passed: boolean;
 }
 
@@ -71,6 +80,7 @@ export function checkSyllable(
       heard: '',
       matchedCharacter: null,
       recognizerTone: null,
+      error: null,
     };
   }
 
@@ -90,9 +100,22 @@ export function checkSyllable(
           heard: alternative,
           matchedCharacter: [...han][i] ?? null,
           recognizerTone: tones[i] ?? null,
+          error: null,
         };
       }
     }
+  }
+
+  // An error with nothing recognised means the syllable was never checked:
+  // report that instead of blaming the speaker.
+  if (recognition.error && !hanOnly(heard)) {
+    return {
+      status: 'error',
+      heard,
+      matchedCharacter: null,
+      recognizerTone: null,
+      error: recognition.error,
+    };
   }
 
   return {
@@ -100,6 +123,7 @@ export function checkSyllable(
     heard,
     matchedCharacter: null,
     recognizerTone: null,
+    error: null,
   };
 }
 
@@ -134,7 +158,9 @@ export function evaluatePronunciation(
   const syllable = checkSyllable(target, recognition);
   const tone = checkTone(target, frames, speakerReferenceHz);
   const syllableOk =
-    syllable.status === 'match' || syllable.status === 'unavailable';
+    syllable.status === 'match' ||
+    syllable.status === 'unavailable' ||
+    syllable.status === 'error';
   return {
     target,
     syllable,
