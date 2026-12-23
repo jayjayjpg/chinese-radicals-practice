@@ -19,3 +19,6 @@
 
 # offline speech recognition model (npm run fetch:sense-voice)
 /vendor/
+
+# Python environment for scripts/radical-audio
+/.venv-tts/

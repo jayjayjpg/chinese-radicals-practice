@@ -17,6 +17,7 @@
   "scripts": {
     "build": "vite build",
     "fetch:sense-voice": "bash scripts/fetch-sense-voice.sh",
+    "generate:radical-audio": "bash scripts/radical-audio/generate.sh",
     "format": "prettier . --cache --write",
     "lint": "concurrently \"npm:lint:*(!fix)\" --names \"lint:\" --prefixColors auto",
     "lint:css": "stylelint \"**/*.css\"",
