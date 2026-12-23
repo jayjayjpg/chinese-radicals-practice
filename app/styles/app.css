@@ -256,3 +256,24 @@ button.link {
   color: #666;
   font-size: 0.85em;
 }
+
+.offline-recognizer {
+  margin: 0.5rem 0;
+}
+
+.offline-recognizer progress {
+  vertical-align: middle;
+  width: 10rem;
+}
+
+.offline-recognizer .credit {
+  font-size: 0.8rem;
+}
+
+.other-engine {
+  display: block;
+}
+
+.pitch-diagnostics .engine {
+  display: block;
+}

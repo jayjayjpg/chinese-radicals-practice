@@ -2,6 +2,10 @@ import Component from '@glimmer/component';
 import { cached } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
 import type { Recording } from 'chinese-radicals-practice/services/voice-recorder';
+import {
+  ENGINE_NAMES,
+  type EngineRecognition,
+} from 'chinese-radicals-practice/utils/pronunciation';
 import { judgeFrame } from 'chinese-radicals-practice/utils/pitch-tracker';
 import {
   diagnosePitch,
@@ -39,6 +43,19 @@ interface ChartModel {
   volumeMaxLabel: string;
   durationLabel: string;
 }
+
+/** "heard 滚 in 0.3 s", "error network", "nothing". */
+const engineSummary = (r: EngineRecognition) => {
+  const what = r.result.error
+    ? `error ${r.result.error}`
+    : r.result.bestTranscript
+      ? `heard ${r.result.bestTranscript}`
+      : 'heard nothing';
+  return r.durationMs === undefined
+    ? what
+    : `${what} in ${(r.durationMs / 1000).toFixed(1)} s`;
+};
+const engineName = (r: EngineRecognition) => ENGINE_NAMES[r.engine];
 
 export default class PitchDiagnostics extends Component<Signature> {
   chartWidth = W;
@@ -155,7 +172,7 @@ export default class PitchDiagnostics extends Component<Signature> {
       durationMs: rec.durationMs,
       setup: rec.diagnostics,
       report: this.report,
-      recognition: rec.recognition,
+      recognitions: rec.recognitions,
       evaluation: rec.evaluation,
       frames: rec.pitch,
     };
@@ -346,6 +363,15 @@ export default class PitchDiagnostics extends Component<Signature> {
           {{yesNo this.setup.micSettings.echoCancellation}}
           · noise suppression
           {{yesNo this.setup.micSettings.noiseSuppression}}
+        </dd>
+        <dt>Recognition</dt>
+        <dd data-test-diagnostics-recognition>
+          {{#each @recording.recognitions as |r|}}
+            <span class="engine">{{engineName r}}:
+              <span lang="zh">{{engineSummary r}}</span></span>
+          {{else}}
+            no speech recogniser listened
+          {{/each}}
         </dd>
       </dl>
 

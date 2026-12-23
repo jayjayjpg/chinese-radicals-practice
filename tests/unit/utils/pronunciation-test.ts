@@ -1,8 +1,11 @@
 import { module, test } from 'qunit';
 import {
   checkSyllable,
+  combineSyllableChecks,
   evaluatePronunciation,
   stripTone,
+  type EngineRecognition,
+  type RecognitionEngine,
 } from 'chinese-radicals-practice/utils/pronunciation';
 import type { RecognitionResult } from 'chinese-radicals-practice/utils/speech-recognition';
 
@@ -10,6 +13,12 @@ const heard = (...alternatives: string[]): RecognitionResult => ({
   results: [alternatives],
   bestTranscript: alternatives[0] ?? '',
 });
+
+/** One engine's result, as evaluatePronunciation takes it. */
+const by = (
+  result: RecognitionResult,
+  engine: RecognitionEngine = 'web-speech',
+): EngineRecognition[] => [{ engine, result }];
 
 // Falls one octave (12 semitones) over the syllable: a clear tone 4.
 const fallingFrames = Array.from({ length: 30 }, (_, i) => {
@@ -59,23 +68,23 @@ module('Unit | Utility | pronunciation', function () {
   test('passes only when syllable and tone both match', function (assert) {
     const target = { pinyin: 'dà', tone: 4 as const };
     assert.true(
-      evaluatePronunciation(target, heard('大'), fallingFrames, 200).passed,
+      evaluatePronunciation(target, by(heard('大')), fallingFrames, 200).passed,
     );
     assert.false(
-      evaluatePronunciation(target, heard('他'), fallingFrames, 200).passed,
+      evaluatePronunciation(target, by(heard('他')), fallingFrames, 200).passed,
       'wrong syllable',
     );
     assert.false(
       evaluatePronunciation(
         { pinyin: 'dá', tone: 2 },
-        heard('答'),
+        by(heard('答')),
         fallingFrames,
         200,
       ).passed,
       'wrong tone',
     );
     assert.true(
-      evaluatePronunciation(target, null, fallingFrames, 200).passed,
+      evaluatePronunciation(target, [], fallingFrames, 200).passed,
       'tone only, without recognition',
     );
   });
@@ -97,7 +106,7 @@ module('Unit | Utility | pronunciation | recognition errors', function () {
   test('with a recognition error, the tone alone decides', function (assert) {
     const target = { pinyin: 'dà', tone: 4 as const };
     assert.true(
-      evaluatePronunciation(target, failed('network'), fallingFrames, 200)
+      evaluatePronunciation(target, by(failed('network')), fallingFrames, 200)
         .passed,
     );
   });
@@ -112,5 +121,75 @@ module('Unit | Utility | pronunciation | recognition errors', function () {
       checkSyllable({ pinyin: 'dà', tone: 4 }, partial).status,
       'mismatch',
     );
+  });
+});
+
+module('Unit | Utility | pronunciation | several engines', function () {
+  const target = { pinyin: 'gǔn', tone: 3 as const };
+  const failed: RecognitionResult = {
+    results: [],
+    bestTranscript: '',
+    error: 'network',
+  };
+
+  test('the syllable counts if any engine heard it', function (assert) {
+    const ev = evaluatePronunciation(
+      target,
+      [
+        { engine: 'sense-voice', result: heard('棍') },
+        { engine: 'web-speech', result: heard('滚') },
+      ],
+      [],
+      null,
+    );
+    assert.strictEqual(ev.syllable.status, 'match');
+    assert.strictEqual(ev.syllable.engine, 'sense-voice', '棍 is gùn: a match');
+    assert.deepEqual(
+      ev.syllables.map((c) => c.engine),
+      ['sense-voice', 'web-speech'],
+    );
+  });
+
+  test('a wrong syllable from one engine beats an error from the other', function (assert) {
+    const ev = evaluatePronunciation(
+      target,
+      [
+        { engine: 'sense-voice', result: heard('他') },
+        { engine: 'web-speech', result: failed },
+      ],
+      [],
+      null,
+    );
+    assert.strictEqual(ev.syllable.status, 'mismatch');
+    assert.strictEqual(ev.syllable.engine, 'sense-voice');
+  });
+
+  test('an offline answer replaces a failed online one', function (assert) {
+    const ev = evaluatePronunciation(
+      target,
+      [
+        { engine: 'sense-voice', result: heard('滚') },
+        { engine: 'web-speech', result: failed },
+      ],
+      [],
+      null,
+    );
+    assert.strictEqual(ev.syllable.status, 'match');
+    assert.strictEqual(ev.syllables[1]?.status, 'error', 'still recorded');
+  });
+
+  test('on a tie the preferred (first) engine decides', function (assert) {
+    const check = combineSyllableChecks([
+      checkSyllable(target, heard('他'), 'sense-voice'),
+      checkSyllable(target, heard('大'), 'web-speech'),
+    ]);
+    assert.strictEqual(check.engine, 'sense-voice');
+    assert.strictEqual(check.heard, '他');
+  });
+
+  test('no engine means the syllable is unavailable', function (assert) {
+    const check = combineSyllableChecks([]);
+    assert.strictEqual(check.status, 'unavailable');
+    assert.strictEqual(check.engine, null);
   });
 });

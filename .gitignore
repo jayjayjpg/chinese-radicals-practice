@@ -16,3 +16,6 @@
 
 # broccoli-debug
 /DEBUG/
+
+# offline speech recognition model (npm run fetch:sense-voice)
+/vendor/

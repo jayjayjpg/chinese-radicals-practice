@@ -1,4 +1,4 @@
-import Service from '@ember/service';
+import Service, { service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import {
   applyThresholds,
@@ -8,13 +8,20 @@ import {
 } from 'chinese-radicals-practice/utils/pitch-tracker';
 import { chooseThresholds } from 'chinese-radicals-practice/utils/voicing';
 import {
+  OFFLINE_RECOGNITION_FAILED,
   startRecognition,
   type RecognitionResult,
   type RecognitionSession,
 } from 'chinese-radicals-practice/utils/speech-recognition';
+import {
+  decodeToMono,
+  RECOGNIZER_SAMPLE_RATE,
+} from 'chinese-radicals-practice/utils/audio-decode';
+import type OfflineRecognizerService from 'chinese-radicals-practice/services/offline-recognizer';
 import type { Radical } from 'chinese-radicals-practice/data/radicals';
 import {
   evaluatePronunciation,
+  type EngineRecognition,
   type Evaluation,
 } from 'chinese-radicals-practice/utils/pronunciation';
 import {
@@ -62,8 +69,12 @@ export interface Recording {
   /** Object URL for playback in an <audio> element. Revoked when the recording is removed. */
   audioUrl: string;
   pitch: PitchFrame[];
-  /** `null` when the browser has no speech recognition. */
-  recognition: RecognitionResult | null;
+  /**
+   * What each speech recogniser heard, in order of preference: SenseVoice
+   * (when its model is loaded), then the browser's Web Speech API (when it
+   * has one). Empty when neither could listen.
+   */
+  recognitions: EngineRecognition[];
   /** The radical selected when recording started, if any. */
   target: Radical | null;
   /** Pronunciation check against `target`; `null` without a target. */
@@ -94,7 +105,9 @@ const timeout = (ms: number) =>
 /**
  * Records from the microphone, keeping three things in parallel:
  * the raw audio (for playback), a pitch track (pitchy) and a speech
- * recognition transcript (Web Speech API, zh-CN).
+ * recognition transcript (Web Speech API, zh-CN). When the offline
+ * recognizer is loaded, the finished audio is also transcribed on the
+ * device with SenseVoice, which works in every browser.
  * When started with a target radical, the recording is checked against it.
  *
  * Opening a microphone can take seconds, so it stays open between
@@ -102,6 +115,8 @@ const timeout = (ms: number) =>
  * when the tab is hidden, or on request.
  */
 export default class VoiceRecorderService extends Service {
+  @service('offline-recognizer') declare offline: OfflineRecognizerService;
+
   @tracked isStarting = false;
   @tracked isRecording = false;
   @tracked error: string | null = null;
@@ -111,6 +126,11 @@ export default class VoiceRecorderService extends Service {
 
   /** How long the microphone stays open after a recording. */
   micIdleReleaseMs = 30_000;
+  /** Turns a recording into mono samples for the offline recognizer. Replaceable in tests. */
+  decodeAudio: (
+    blob: Blob,
+    sampleRate: number,
+  ) => Promise<Float32Array<ArrayBuffer>> = decodeToMono;
 
   #mic: OpenMic | null = null;
   #session: ActiveSession | null = null;
@@ -222,9 +242,18 @@ export default class VoiceRecorderService extends Service {
 
       await recorderStopped;
       this.#scheduleRelease();
-      const recognition = session.recognition
-        ? await session.recognition.result
-        : null;
+      const blob = new Blob(session.chunks, {
+        type: session.mediaRecorder.mimeType,
+      });
+
+      // Both recognisers listen to the same recording, in parallel.
+      const [offline, online] = await Promise.all([
+        this.#recognizeOffline(blob),
+        this.#webSpeechResult(session.recognition),
+      ]);
+      const recognitions = [offline, online].filter(
+        (r): r is EngineRecognition => r !== null,
+      );
 
       // Judge voicing with a volume threshold adapted to this recording's noise.
       const { thresholds, noiseFloor } = chooseThresholds(raw);
@@ -235,16 +264,13 @@ export default class VoiceRecorderService extends Service {
       const evaluation = session.target
         ? evaluatePronunciation(
             session.target,
-            recognition,
+            recognitions,
             pitch,
             speakerReferenceHz(),
           )
         : null;
       if (evaluation?.tone.medianHz) addSpeakerSample(evaluation.tone.medianHz);
 
-      const blob = new Blob(session.chunks, {
-        type: session.mediaRecorder.mimeType,
-      });
       const recording: Recording = {
         id: this.#nextId++,
         createdAt: new Date(),
@@ -252,7 +278,7 @@ export default class VoiceRecorderService extends Service {
         blob,
         audioUrl: URL.createObjectURL(blob),
         pitch,
-        recognition,
+        recognitions,
         target: session.target,
         evaluation,
         diagnostics: { ...session.diagnostics, thresholds, noiseFloor },
@@ -300,6 +326,44 @@ export default class VoiceRecorderService extends Service {
     }
     this.releaseMicrophone();
     this.recordings.forEach((r) => URL.revokeObjectURL(r.audioUrl));
+  }
+
+  async #webSpeechResult(
+    session: RecognitionSession | null,
+  ): Promise<EngineRecognition | null> {
+    if (!session) return null;
+    return { engine: 'web-speech', result: await session.result };
+  }
+
+  /** Transcribes the recording with SenseVoice, if its model is loaded. */
+  async #recognizeOffline(blob: Blob): Promise<EngineRecognition | null> {
+    if (this.offline.status !== 'ready') return null;
+    const startedAt = performance.now();
+    let result: RecognitionResult;
+    try {
+      const samples = await this.decodeAudio(blob, RECOGNIZER_SAMPLE_RATE);
+      const { text } = await this.offline.recognize(
+        samples,
+        RECOGNIZER_SAMPLE_RATE,
+      );
+      const transcript = text.trim();
+      result = {
+        results: transcript ? [[transcript]] : [],
+        bestTranscript: transcript,
+      };
+    } catch (e) {
+      console.warn('Offline speech recognition failed:', e);
+      result = {
+        results: [],
+        bestTranscript: '',
+        error: OFFLINE_RECOGNITION_FAILED,
+      };
+    }
+    return {
+      engine: 'sense-voice',
+      result,
+      durationMs: performance.now() - startedAt,
+    };
   }
 
   /** The open microphone, if its track is still live and its context usable. */

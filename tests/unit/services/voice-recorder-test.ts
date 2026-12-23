@@ -1,5 +1,6 @@
 import { module, test } from 'qunit';
 import { setupTest } from 'chinese-radicals-practice/tests/helpers';
+import { RADICALS } from 'chinese-radicals-practice/data/radicals';
 
 /**
  * Replaces the browser audio APIs the recorder uses with fakes that log the
@@ -253,6 +254,80 @@ module('Unit | Service | voice-recorder | microphone reuse', function (hooks) {
       assert.strictEqual(recording?.diagnostics.noiseFloor, null);
       assert.strictEqual(recording?.diagnostics.thresholds.minRms, 0.01);
       assert.true(recording!.pitch.every((f) => f.hz === null));
+      recorder.releaseMicrophone();
+    } finally {
+      fakes.restore();
+    }
+  });
+
+  test('with the offline model ready, SenseVoice checks the syllable', async function (assert) {
+    const fakes = installFakes();
+    try {
+      const offline = this.owner.lookup('service:offline-recognizer');
+      offline.status = 'ready';
+      let gotRate = 0;
+      offline.recognize = (_samples, sampleRate) => {
+        gotRate = sampleRate;
+        return Promise.resolve({ text: '滚', tokens: ['滚'], decodeMs: 90 });
+      };
+      const recorder = this.owner.lookup('service:voice-recorder');
+      recorder.decodeAudio = () => Promise.resolve(new Float32Array(1600));
+
+      const target = { ...RADICALS[0]!, pinyin: 'gǔn', tone: 3 as const };
+      await recorder.start(target);
+      const recording = await recorder.stop();
+
+      assert.strictEqual(gotRate, 16000, 'resampled for the model');
+      assert.deepEqual(
+        recording?.recognitions.map((r) => r.engine),
+        ['sense-voice'],
+        'no Web Speech in this (faked) browser',
+      );
+      assert.strictEqual(recording?.evaluation?.syllable.status, 'match');
+      assert.strictEqual(recording?.evaluation?.syllable.engine, 'sense-voice');
+      recorder.releaseMicrophone();
+    } finally {
+      fakes.restore();
+    }
+  });
+
+  test('an offline failure is reported as "couldn\'t check", not a wrong syllable', async function (assert) {
+    const fakes = installFakes();
+    try {
+      const offline = this.owner.lookup('service:offline-recognizer');
+      offline.status = 'ready';
+      const recorder = this.owner.lookup('service:voice-recorder');
+      recorder.decodeAudio = () =>
+        Promise.reject(new Error('EncodingError: undecodable'));
+
+      await recorder.start(RADICALS[0]);
+      const recording = await recorder.stop();
+
+      assert.strictEqual(recording?.evaluation?.syllable.status, 'error');
+      assert.strictEqual(
+        recording?.evaluation?.syllable.error,
+        'offline-failed',
+      );
+      recorder.releaseMicrophone();
+    } finally {
+      fakes.restore();
+    }
+  });
+
+  test('without the offline model, recordings are not decoded', async function (assert) {
+    const fakes = installFakes();
+    try {
+      const recorder = this.owner.lookup('service:voice-recorder');
+      let decoded = false;
+      recorder.decodeAudio = () => {
+        decoded = true;
+        return Promise.resolve(new Float32Array(0));
+      };
+      await recorder.start(RADICALS[0]);
+      const recording = await recorder.stop();
+      assert.false(decoded);
+      assert.deepEqual(recording?.recognitions, []);
+      assert.strictEqual(recording?.evaluation?.syllable.status, 'unavailable');
       recorder.releaseMicrophone();
     } finally {
       fakes.restore();

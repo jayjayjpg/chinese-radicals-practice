@@ -109,7 +109,11 @@ const ERROR_DESCRIPTIONS: Record<string, string> = {
   'audio-capture': 'speech recognition could not get audio from the microphone',
   'language-not-supported':
     'Mandarin (zh-CN) is not supported by this speech service',
+  'offline-failed': 'the on-device recognizer could not process this recording',
 };
+
+/** Error code for a failure of the offline (SenseVoice) recognizer. */
+export const OFFLINE_RECOGNITION_FAILED = 'offline-failed';
 
 /** A plain-language explanation of a speech recognition error code. */
 export function describeRecognitionError(code: string): string {
