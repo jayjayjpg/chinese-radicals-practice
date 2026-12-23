@@ -1,8 +1,8 @@
-"""Gives third-tone clips the full dipping contour of a syllable said on its
-own (Chao "2-1-4": mid-low, down to the bottom of the voice, then clearly up
-again), and makes them longer, as a third tone said alone is the longest
-tone. Kokoro tends to stop the rise short and keep third tones as short as
-the others, which makes them sound off.
+"""Gives third-tone clips the dipping contour of a syllable said on its own
+(Chao "2-1-4": mid-low, down to the bottom of the voice and staying there,
+then back up), and makes them longer, as a third tone said alone is the
+longest tone. Kokoro tends to stop the rise short and keep third tones as
+short as the others, which makes them sound off.
 
 Uses the WORLD vocoder (pyworld): the clip is analysed into pitch, spectral
 envelope and aperiodicity; the voiced part is stretched and given the new
@@ -15,10 +15,15 @@ Writes OUT_DIR/NNN.wav for each radical number.
 """
 import argparse
 import os
+import warnings
 
 import numpy as np
-import pyworld as pw
 import soundfile as sf
+
+# pyworld 0.3.5 imports pkg_resources, which warns on every run.
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore", UserWarning)
+    import pyworld as pw
 
 # The contour, in semitones from the voice's usual pitch. Measured for the
 # Kokoro voice zm_020: its first tones sit around +1 st ("5") and its lowest
@@ -37,87 +42,18 @@ LOW_TO = 0.65
 STRETCH = 1.35  # how much longer the voiced part gets
 FRAME_MS = 5.0
 
-parser = argparse.ArgumentParser()
-parser.add_argument("in_dir")
-parser.add_argument("out_dir")
-parser.add_argument("ref_hz", type=float)
-parser.add_argument("numbers", nargs="+", type=int)
-# Overrides for the contour constants above, for experimenting.
-parser.add_argument("--start", type=float, default=START_ST)
-parser.add_argument("--low", type=float, default=LOW_ST)
-parser.add_argument("--end", type=float, default=END_ST)
-parser.add_argument("--low-from", type=float, default=LOW_FROM)
-parser.add_argument("--low-to", type=float, default=LOW_TO)
-parser.add_argument("--stretch", type=float, default=STRETCH)
-parser.add_argument(
-    "--keep-pitch", action="store_true", help="only stretch (vocoder test)"
-)
-parser.add_argument(
-    "--adjust",
-    action="store_true",
-    help="keep Kokoro's pitch, only raise the rise after its low point",
-)
-parser.add_argument("--boost-end", type=float, default=3.0, help="semitones")
-parser.add_argument("--deepen", type=float, default=0.0, help="semitones")
-parser.add_argument(
-    "--creak",
-    type=float,
-    default=0.0,
-    help="0..1: creaky voice in the low part, as native speakers often have",
-)
-args = parser.parse_args()
-START_ST, LOW_ST, END_ST = args.start, args.low, args.end
-LOW_FROM, LOW_TO, STRETCH = args.low_from, args.low_to, args.stretch
-
 
 def ease(u):
     """0..1 -> 0..1 with gentle start and end."""
     return (1 - np.cos(np.pi * np.clip(u, 0, 1))) / 2
 
 
-def contour(n):
-    """Smooth 2-1-4 curve over n frames, in semitones."""
+def contour(n, start=START_ST, low=LOW_ST, end=END_ST, low_from=LOW_FROM, low_to=LOW_TO):
+    """Smooth dip-and-rise curve over n frames, in semitones."""
     u = np.linspace(0, 1, n)
-    down = START_ST + (LOW_ST - START_ST) * ease(u / LOW_FROM)
-    up = LOW_ST + (END_ST - LOW_ST) * ease((u - LOW_TO) / (1 - LOW_TO))
-    return np.where(u < LOW_FROM, down, np.where(u < LOW_TO, LOW_ST, up))
-
-
-def adjust(f0, start, end):
-    """Keeps the contour, but lifts the part after its lowest point so the
-    rise ends higher, and optionally deepens the low point."""
-    seg = f0[start:end].copy()
-    voiced = seg > 0
-    st = np.where(voiced, 12 * np.log2(np.where(voiced, seg, 1.0)), np.nan)
-    k = 6  # 30 ms median smoothing, to find the real low point
-    smooth = np.array(
-        [np.nanmedian(st[max(0, i - k) : i + k + 1]) for i in range(len(st))]
-    )
-    low = int(np.nanargmin(smooth))
-    i = np.arange(len(seg))
-    delta = np.where(i > low, args.boost_end * ease((i - low) / max(1, len(seg) - 1 - low)), 0.0)
-    if args.deepen:
-        width = max(2, len(seg) * 0.3)
-        delta -= args.deepen * np.exp(-0.5 * ((i - low) / (width / 2.5)) ** 2)
-    out = f0.copy()
-    out[start:end] = np.where(voiced, seg * 2 ** (delta / 12), 0.0)
-    return out
-
-
-def add_creak(f0, ap, start, end):
-    """Irregular pitch and more aperiodicity in the low part (LOW_FROM..LOW_TO),
-    fading in and out, to imitate the creaky voice of a natural third tone."""
-    n = end - start
-    u = np.linspace(0, 1, n)
-    weight = ease((u - LOW_FROM + 0.1) / 0.1) * ease((LOW_TO + 0.05 - u) / 0.1)
-    rng = np.random.default_rng(0)  # same result on every run
-    jitter = 1 + args.creak * 0.08 * weight * rng.standard_normal(n)
-    f0 = f0.copy()
-    f0[start:end] *= jitter
-    ap = ap.copy()
-    w = (args.creak * 0.5 * weight)[:, None]
-    ap[start:end] = ap[start:end] + (1 - ap[start:end]) * w
-    return f0, ap
+    down = start + (low - start) * ease(u / low_from)
+    up = low + (end - low) * ease((u - low_to) / (1 - low_to))
+    return np.where(u < low_from, down, np.where(u < low_to, low, up))
 
 
 def stretch_frames(a, start, end, factor):
@@ -132,7 +68,9 @@ def stretch_frames(a, start, end, factor):
     return np.concatenate([a[:start], mid, a[end:]])
 
 
-def shape(x, fs):
+def shape(x, fs, ref_hz, stretch=STRETCH, **contour_args):
+    """Returns clip x (mono float64) with a stretched voiced part that follows
+    contour() around ref_hz, peak-normalised to -1 dBFS."""
     f0, t = pw.harvest(x, fs, f0_floor=50, f0_ceil=500, frame_period=FRAME_MS)
     sp = pw.cheaptrick(x, f0, t, fs)
     ap = pw.d4c(x, f0, t, fs)
@@ -141,19 +79,11 @@ def shape(x, fs):
         raise ValueError("too little voiced sound to reshape")
     start, end = voiced[0], voiced[-1] + 1
     # Stretch the spectral envelope in the log domain, so loudness stays even.
-    log_sp = stretch_frames(np.log(sp), start, end, STRETCH)
-    ap = stretch_frames(ap, start, end, STRETCH)
+    log_sp = stretch_frames(np.log(sp), start, end, stretch)
+    ap = stretch_frames(ap, start, end, stretch)
     n_voiced = len(log_sp) - start - (len(f0) - end)  # stretched voiced frames
     f0_new = np.zeros(len(log_sp))
-    if args.keep_pitch:
-        f0_new = stretch_frames(f0, start, end, STRETCH)
-    elif args.adjust:
-        f0_new = stretch_frames(f0, start, end, STRETCH)
-        f0_new = adjust(f0_new, start, start + n_voiced)
-    else:
-        f0_new[start : start + n_voiced] = args.ref_hz * 2 ** (contour(n_voiced) / 12)
-    if args.creak and not (args.keep_pitch or args.adjust):
-        f0_new, ap = add_creak(f0_new, ap, start, start + n_voiced)
+    f0_new[start : start + n_voiced] = ref_hz * 2 ** (contour(n_voiced, **contour_args) / 12)
     y = pw.synthesize(f0_new, np.exp(log_sp), ap, fs, FRAME_MS)
     # Short fades against clicks, peak at -1 dBFS.
     fade = int(fs * 0.008)
@@ -162,10 +92,31 @@ def shape(x, fs):
     return 0.891 * y / max(1e-9, np.max(np.abs(y)))
 
 
-os.makedirs(args.out_dir, exist_ok=True)
-for number in args.numbers:
-    name = f"{number:03d}.wav"
-    x, fs = sf.read(os.path.join(args.in_dir, name))
-    y = shape(x.astype(np.float64), fs)
-    sf.write(os.path.join(args.out_dir, name), y.astype(np.float32), fs, subtype="PCM_16")
-print(f"Reshaped {len(args.numbers)} third-tone clips")
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("in_dir")
+    parser.add_argument("out_dir")
+    parser.add_argument("ref_hz", type=float)
+    parser.add_argument("numbers", nargs="+", type=int)
+    # Overrides for the contour constants above, for experimenting.
+    parser.add_argument("--start", type=float, default=START_ST)
+    parser.add_argument("--low", type=float, default=LOW_ST)
+    parser.add_argument("--end", type=float, default=END_ST)
+    parser.add_argument("--low-from", type=float, default=LOW_FROM)
+    parser.add_argument("--low-to", type=float, default=LOW_TO)
+    parser.add_argument("--stretch", type=float, default=STRETCH)
+    args = parser.parse_args()
+    curve = dict(
+        start=args.start, low=args.low, end=args.end, low_from=args.low_from, low_to=args.low_to
+    )
+    os.makedirs(args.out_dir, exist_ok=True)
+    for number in args.numbers:
+        name = f"{number:03d}.wav"
+        x, fs = sf.read(os.path.join(args.in_dir, name))
+        y = shape(x.astype(np.float64), fs, args.ref_hz, args.stretch, **curve)
+        sf.write(os.path.join(args.out_dir, name), y.astype(np.float32), fs, subtype="PCM_16")
+    print(f"Reshaped {len(args.numbers)} third-tone clips")
+
+
+if __name__ == "__main__":
+    main()

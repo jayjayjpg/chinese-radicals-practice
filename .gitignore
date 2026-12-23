@@ -22,3 +22,4 @@
 
 # Python environment for scripts/radical-audio
 /.venv-tts/
+__pycache__/

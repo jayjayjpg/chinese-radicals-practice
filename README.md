@@ -33,6 +33,14 @@ the setup at the top of `scripts/radical-audio/generate.sh`, then run
 `scripts/radical-audio/report.json`: SenseVoice's transcription of each clip
 and the app's own tone classification of it.
 
+Third-tone clips are then reshaped with the WORLD vocoder
+(`scripts/radical-audio/shape-tone3.py`): Kokoro's third tones rise too little
+and are too short, so they get a dip-and-rise pitch curve, chosen by ear,
+and a 35 % longer vowel. To redo only those, run
+`npm run generate:radical-audio -- --tone 3`; `SHAPE_TONE3=0` keeps Kokoro's
+own contour. `npm run test:radical-audio` tests the reshaping, using the same
+Python environment.
+
 ## Running / Development
 
 - `npm run start`
