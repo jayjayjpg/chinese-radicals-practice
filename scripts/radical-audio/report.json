@@ -1,9 +1,9 @@
 {
   "summary": {
     "clips": 214,
-    "syllableOk": 189,
+    "syllableOk": 194,
     "singleSyllable": 198,
-    "toneOk": 136,
+    "toneOk": 185,
     "voiceRefHz": 196,
     "takes": {
       "a": "请跟我读，{}。",
@@ -48,23 +48,23 @@
       "character": "丨",
       "pinyin": "gǔn",
       "tone": 3,
-      "take": "a",
+      "take": "c",
       "heard": "滚",
       "syllableOk": true,
       "singleSyllable": true,
       "detectedTone": 3,
       "toneOk": true,
-      "durationMs": 720,
+      "durationMs": 945,
       "otherTakes": [
+        {
+          "take": "a",
+          "heard": "滚",
+          "detectedTone": 3
+        },
         {
           "take": "b",
           "heard": "滚",
           "detectedTone": 2
-        },
-        {
-          "take": "c",
-          "heard": "滚你",
-          "detectedTone": 3
         },
         {
           "take": "d",
@@ -83,19 +83,19 @@
       "heard": "主",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 635,
       "otherTakes": [
         {
           "take": "b",
           "heard": "竹",
-          "detectedTone": 2
+          "detectedTone": null
         },
         {
           "take": "c",
-          "heard": "有",
-          "detectedTone": 4
+          "heard": "九",
+          "detectedTone": null
         },
         {
           "take": "d",
@@ -114,23 +114,23 @@
       "heard": "撇",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 830,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 840,
       "otherTakes": [
         {
           "take": "a",
           "heard": "撇",
-          "detectedTone": 2
+          "detectedTone": 4
         },
         {
           "take": "c",
           "heard": "铁",
-          "detectedTone": 4
+          "detectedTone": 3
         },
         {
           "take": "d",
-          "heard": "皮",
+          "heard": "偏",
           "detectedTone": 1
         }
       ],
@@ -145,8 +145,8 @@
       "heard": "一",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 810,
       "otherTakes": [
         {
@@ -162,7 +162,7 @@
         {
           "take": "d",
           "heard": "一",
-          "detectedTone": 4
+          "detectedTone": 2
         }
       ],
       "reshaped": true
@@ -476,9 +476,9 @@
       "heard": "姐",
       "syllableOk": false,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 785,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 790,
       "otherTakes": [
         {
           "take": "a",
@@ -487,8 +487,8 @@
         },
         {
           "take": "c",
-          "heard": "机",
-          "detectedTone": 2
+          "heard": "升级",
+          "detectedTone": 3
         },
         {
           "take": "d",
@@ -507,9 +507,9 @@
       "heard": "看",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 890,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 895,
       "otherTakes": [
         {
           "take": "a",
@@ -625,12 +625,12 @@
       "pinyin": "bǐ",
       "tone": 3,
       "take": "b",
-      "heard": "别",
-      "syllableOk": false,
+      "heard": "比",
+      "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 820,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 830,
       "otherTakes": [
         {
           "take": "a",
@@ -746,12 +746,12 @@
       "pinyin": "bǔ",
       "tone": 3,
       "take": "b",
-      "heard": "我",
-      "syllableOk": false,
+      "heard": "不",
+      "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 790,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 785,
       "otherTakes": [
         {
           "take": "a",
@@ -760,13 +760,13 @@
         },
         {
           "take": "c",
-          "heard": "不",
+          "heard": "不问",
           "detectedTone": 4
         },
         {
           "take": "d",
-          "heard": "不",
-          "detectedTone": 4
+          "heard": "不务",
+          "detectedTone": 1
         }
       ],
       "reshaped": true
@@ -807,12 +807,12 @@
       "pinyin": "hǎn",
       "tone": 3,
       "take": "d",
-      "heard": "喊",
+      "heard": "寒",
       "syllableOk": true,
       "singleSyllable": true,
       "detectedTone": 3,
       "toneOk": true,
-      "durationMs": 680,
+      "durationMs": 695,
       "otherTakes": [
         {
           "take": "a",
@@ -901,9 +901,9 @@
       "heard": "口",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 845,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 830,
       "otherTakes": [
         {
           "take": "a",
@@ -962,9 +962,9 @@
       "heard": "图",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 760,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 765,
       "otherTakes": [
         {
           "take": "b",
@@ -973,7 +973,7 @@
         },
         {
           "take": "c",
-          "heard": "宠物",
+          "heard": "宠来",
           "detectedTone": 4
         },
         {
@@ -1020,11 +1020,11 @@
       "pinyin": "zhǐ",
       "tone": 3,
       "take": "b",
-      "heard": "直",
+      "heard": "一直",
       "syllableOk": true,
-      "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
+      "singleSyllable": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 840,
       "otherTakes": [
         {
@@ -1040,7 +1040,7 @@
         {
           "take": "d",
           "heard": "只",
-          "detectedTone": 4
+          "detectedTone": 2
         }
       ],
       "reshaped": true
@@ -1144,8 +1144,8 @@
       "heard": "女",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 745,
       "otherTakes": [
         {
@@ -1155,8 +1155,8 @@
         },
         {
           "take": "c",
-          "heard": "音乐",
-          "detectedTone": 3
+          "heard": "订院",
+          "detectedTone": 4
         },
         {
           "take": "d",
@@ -1175,8 +1175,8 @@
       "heard": "子",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 840,
       "otherTakes": [
         {
@@ -1187,7 +1187,7 @@
         {
           "take": "c",
           "heard": "变因此",
-          "detectedTone": 4
+          "detectedTone": 3
         },
         {
           "take": "d",
@@ -1263,12 +1263,12 @@
       "pinyin": "xiǎo",
       "tone": 3,
       "take": "c",
-      "heard": "交",
+      "heard": "行",
       "syllableOk": false,
       "singleSyllable": true,
       "detectedTone": 3,
       "toneOk": true,
-      "durationMs": 670,
+      "durationMs": 665,
       "otherTakes": [
         {
           "take": "a",
@@ -1474,11 +1474,11 @@
       "pinyin": "jǐ",
       "tone": 3,
       "take": "b",
-      "heard": "姐",
-      "syllableOk": false,
+      "heard": "几",
+      "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 790,
       "otherTakes": [
         {
@@ -1488,8 +1488,8 @@
         },
         {
           "take": "c",
-          "heard": "鸡",
-          "detectedTone": 2
+          "heard": "级",
+          "detectedTone": 3
         },
         {
           "take": "d",
@@ -1598,14 +1598,14 @@
       "heard": "很严",
       "syllableOk": true,
       "singleSyllable": false,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 885,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 895,
       "otherTakes": [
         {
           "take": "a",
-          "heard": "屋衍",
-          "detectedTone": 4
+          "heard": "不衍",
+          "detectedTone": 2
         },
         {
           "take": "c",
@@ -1629,19 +1629,19 @@
       "heard": "赢",
       "syllableOk": false,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 705,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 710,
       "otherTakes": [
         {
           "take": "a",
-          "heard": "敷影",
+          "heard": "不隐",
           "detectedTone": 3
         },
         {
           "take": "c",
-          "heard": "一人啊",
-          "detectedTone": 3
+          "heard": "啊",
+          "detectedTone": 4
         },
         {
           "take": "d",
@@ -1660,9 +1660,9 @@
       "heard": "拱",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 4,
-      "toneOk": false,
-      "durationMs": 750,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 745,
       "otherTakes": [
         {
           "take": "a",
@@ -1671,7 +1671,7 @@
         },
         {
           "take": "c",
-          "heard": "狗你",
+          "heard": "狗",
           "detectedTone": 3
         },
         {
@@ -1931,9 +1931,9 @@
       "heard": "一手",
       "syllableOk": true,
       "singleSyllable": false,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 855,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 870,
       "otherTakes": [
         {
           "take": "a",
@@ -1943,7 +1943,7 @@
         {
           "take": "c",
           "heard": "洗小",
-          "detectedTone": 3
+          "detectedTone": 4
         },
         {
           "take": "d",
@@ -2048,18 +2048,18 @@
       "character": "斗",
       "pinyin": "dǒu",
       "tone": 3,
-      "take": "a",
-      "heard": "有",
-      "syllableOk": false,
+      "take": "b",
+      "heard": "抖",
+      "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 4,
-      "toneOk": false,
-      "durationMs": 640,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 815,
       "otherTakes": [
         {
-          "take": "b",
-          "heard": "嗯抖",
-          "detectedTone": null
+          "take": "a",
+          "heard": "抖",
+          "detectedTone": 2
         },
         {
           "take": "c",
@@ -2323,8 +2323,8 @@
       "heard": "直",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 840,
       "otherTakes": [
         {
@@ -2334,12 +2334,12 @@
         },
         {
           "take": "c",
-          "heard": "情人",
+          "heard": "别人",
           "detectedTone": 2
         },
         {
           "take": "d",
-          "heard": "之",
+          "heard": "只",
           "detectedTone": 4
         }
       ],
@@ -2354,8 +2354,8 @@
       "heard": "拜",
       "syllableOk": false,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 775,
       "otherTakes": [
         {
@@ -2370,7 +2370,7 @@
         },
         {
           "take": "d",
-          "heard": "该",
+          "heard": "在",
           "detectedTone": 4
         }
       ],
@@ -2442,16 +2442,16 @@
       "pinyin": "bǐ",
       "tone": 3,
       "take": "b",
-      "heard": "别",
-      "syllableOk": false,
+      "heard": "比",
+      "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 820,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 830,
       "otherTakes": [
         {
           "take": "a",
-          "heard": "笔",
+          "heard": "比",
           "detectedTone": 3
         },
         {
@@ -2568,7 +2568,7 @@
       "singleSyllable": true,
       "detectedTone": 3,
       "toneOk": true,
-      "durationMs": 970,
+      "durationMs": 990,
       "otherTakes": [
         {
           "take": "a",
@@ -2578,11 +2578,11 @@
         {
           "take": "b",
           "heard": "水",
-          "detectedTone": null
+          "detectedTone": 4
         },
         {
           "take": "d",
-          "heard": "水",
+          "heard": "所以",
           "detectedTone": 4
         }
       ],
@@ -2594,22 +2594,22 @@
       "pinyin": "huǒ",
       "tone": 3,
       "take": "b",
-      "heard": "火啊",
+      "heard": "火",
       "syllableOk": true,
-      "singleSyllable": false,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 925,
+      "singleSyllable": true,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 920,
       "otherTakes": [
         {
           "take": "a",
-          "heard": "火",
-          "detectedTone": 3
+          "heard": "火啊",
+          "detectedTone": 4
         },
         {
           "take": "c",
-          "heard": "你会",
-          "detectedTone": 3
+          "heard": "户外",
+          "detectedTone": 4
         },
         {
           "take": "d",
@@ -2624,23 +2624,23 @@
       "character": "爪",
       "pinyin": "zhǎo",
       "tone": 3,
-      "take": "a",
-      "heard": "加哦",
+      "take": "b",
+      "heard": "嗯着",
       "syllableOk": false,
       "singleSyllable": false,
       "detectedTone": 3,
       "toneOk": true,
-      "durationMs": 675,
+      "durationMs": 920,
       "otherTakes": [
         {
-          "take": "b",
-          "heard": "嗯找",
+          "take": "a",
+          "heard": "叫",
           "detectedTone": null
         },
         {
           "take": "c",
-          "heard": "有",
-          "detectedTone": 4
+          "heard": "哦",
+          "detectedTone": null
         },
         {
           "take": "d",
@@ -2839,9 +2839,9 @@
       "heard": "全",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 750,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 755,
       "otherTakes": [
         {
           "take": "a",
@@ -2956,23 +2956,23 @@
       "character": "瓦",
       "pinyin": "wǎ",
       "tone": 3,
-      "take": "c",
-      "heard": "买",
+      "take": "b",
+      "heard": "玩",
       "syllableOk": false,
       "singleSyllable": true,
       "detectedTone": 3,
       "toneOk": true,
-      "durationMs": 620,
+      "durationMs": 695,
       "otherTakes": [
         {
           "take": "a",
-          "heard": "读晚",
-          "detectedTone": 2
+          "heard": "五碗",
+          "detectedTone": 4
         },
         {
-          "take": "b",
-          "heard": "我",
-          "detectedTone": null
+          "take": "c",
+          "heard": "哎",
+          "detectedTone": 3
         },
         {
           "take": "d",
@@ -3111,9 +3111,9 @@
       "heard": "皮",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 900,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 895,
       "otherTakes": [
         {
           "take": "a",
@@ -3127,7 +3127,7 @@
         },
         {
           "take": "d",
-          "heard": "p",
+          "heard": "皮",
           "detectedTone": 4
         }
       ],
@@ -3262,9 +3262,9 @@
       "heard": "明",
       "syllableOk": false,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 815,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 785,
       "otherTakes": [
         {
           "take": "a",
@@ -3273,12 +3273,12 @@
         },
         {
           "take": "c",
-          "heard": "电影",
+          "heard": "电人",
           "detectedTone": 1
         },
         {
           "take": "d",
-          "heard": "命",
+          "heard": "民",
           "detectedTone": 4
         }
       ],
@@ -3353,8 +3353,8 @@
       "heard": "十",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 855,
       "otherTakes": [
         {
@@ -3594,9 +3594,9 @@
       "heard": "米",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 4,
-      "toneOk": false,
-      "durationMs": 720,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 790,
       "otherTakes": [
         {
           "take": "a",
@@ -3605,8 +3605,8 @@
         },
         {
           "take": "c",
-          "heard": "哎",
-          "detectedTone": 2
+          "heard": "米",
+          "detectedTone": 4
         },
         {
           "take": "d",
@@ -3651,18 +3651,18 @@
       "character": "缶",
       "pinyin": "fǒu",
       "tone": 3,
-      "take": "a",
+      "take": "b",
       "heard": "否",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 665,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 855,
       "otherTakes": [
         {
-          "take": "b",
+          "take": "a",
           "heard": "否",
-          "detectedTone": null
+          "detectedTone": 2
         },
         {
           "take": "c",
@@ -3686,14 +3686,14 @@
       "heard": "王",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 4,
-      "toneOk": false,
-      "durationMs": 745,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 760,
       "otherTakes": [
         {
           "take": "a",
-          "heard": "五网",
-          "detectedTone": 4
+          "heard": "网",
+          "detectedTone": 1
         },
         {
           "take": "c",
@@ -3702,7 +3702,7 @@
         },
         {
           "take": "d",
-          "heard": "忘",
+          "heard": "旺",
           "detectedTone": 4
         }
       ],
@@ -3744,12 +3744,12 @@
       "pinyin": "yǔ",
       "tone": 3,
       "take": "b",
-      "heard": "与",
+      "heard": "你与",
       "syllableOk": true,
-      "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 775,
+      "singleSyllable": false,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 770,
       "otherTakes": [
         {
           "take": "a",
@@ -3758,8 +3758,8 @@
         },
         {
           "take": "c",
-          "heard": "え",
-          "detectedTone": 1
+          "heard": "女",
+          "detectedTone": 3
         },
         {
           "take": "d",
@@ -3780,12 +3780,12 @@
       "singleSyllable": true,
       "detectedTone": 3,
       "toneOk": true,
-      "durationMs": 695,
+      "durationMs": 690,
       "otherTakes": [
         {
           "take": "a",
           "heard": "老",
-          "detectedTone": null
+          "detectedTone": 2
         },
         {
           "take": "c",
@@ -3839,19 +3839,19 @@
       "heard": "雷",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 755,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 775,
       "otherTakes": [
         {
           "take": "a",
           "heard": "累",
-          "detectedTone": 2
+          "detectedTone": null
         },
         {
           "take": "c",
-          "heard": "磊",
-          "detectedTone": 3
+          "heard": "红磊",
+          "detectedTone": 2
         },
         {
           "take": "d",
@@ -3870,19 +3870,19 @@
       "heard": "然而",
       "syllableOk": true,
       "singleSyllable": false,
-      "detectedTone": 2,
-      "toneOk": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 600,
       "otherTakes": [
         {
           "take": "a",
-          "heard": "个儿",
+          "heard": "不儿",
           "detectedTone": 2
         },
         {
           "take": "c",
           "heard": "海",
-          "detectedTone": 1
+          "detectedTone": 4
         },
         {
           "take": "d",
@@ -4107,23 +4107,23 @@
       "character": "舛",
       "pinyin": "chuǎn",
       "tone": 3,
-      "take": "b",
-      "heard": "船",
+      "take": "c",
+      "heard": "渔船",
       "syllableOk": true,
-      "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 815,
+      "singleSyllable": false,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 920,
       "otherTakes": [
         {
           "take": "a",
           "heard": "船",
-          "detectedTone": 3
+          "detectedTone": null
         },
         {
-          "take": "c",
+          "take": "b",
           "heard": "船",
-          "detectedTone": 2
+          "detectedTone": 1
         },
         {
           "take": "d",
@@ -4228,22 +4228,22 @@
       "character": "艸",
       "pinyin": "cǎo",
       "tone": 3,
-      "take": "a",
-      "heard": "操",
+      "take": "b",
+      "heard": "草",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 700,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 790,
       "otherTakes": [
         {
-          "take": "b",
-          "heard": "曹",
-          "detectedTone": null
+          "take": "a",
+          "heard": "草",
+          "detectedTone": 2
         },
         {
           "take": "c",
-          "heard": "你丑",
+          "heard": "你操",
           "detectedTone": 4
         },
         {
@@ -4470,26 +4470,26 @@
       "pinyin": "jiǎo",
       "tone": 3,
       "take": "b",
-      "heard": "脚",
+      "heard": "嚼",
       "syllableOk": true,
       "singleSyllable": true,
       "detectedTone": 3,
       "toneOk": true,
-      "durationMs": 855,
+      "durationMs": 920,
       "otherTakes": [
         {
           "take": "a",
-          "heard": "脚",
+          "heard": "角",
           "detectedTone": null
         },
         {
           "take": "c",
-          "heard": "酒",
+          "heard": "九",
           "detectedTone": 4
         },
         {
           "take": "d",
-          "heard": "小",
+          "heard": "交",
           "detectedTone": 4
         }
       ],
@@ -4530,22 +4530,22 @@
       "character": "谷",
       "pinyin": "gǔ",
       "tone": 3,
-      "take": "b",
-      "heard": "古",
-      "syllableOk": true,
+      "take": "a",
+      "heard": "锅",
+      "syllableOk": false,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 765,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 625,
       "otherTakes": [
         {
-          "take": "a",
+          "take": "b",
           "heard": "鼓",
-          "detectedTone": 2
+          "detectedTone": null
         },
         {
           "take": "c",
-          "heard": "国",
+          "heard": "滚",
           "detectedTone": 4
         },
         {
@@ -4595,8 +4595,8 @@
       "heard": "十",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 855,
       "otherTakes": [
         {
@@ -4716,13 +4716,13 @@
       "heard": "走",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 895,
       "otherTakes": [
         {
           "take": "a",
-          "heard": "走",
+          "heard": "一走",
           "detectedTone": 4
         },
         {
@@ -4732,7 +4732,7 @@
         },
         {
           "take": "d",
-          "heard": "早",
+          "heard": "走",
           "detectedTone": 4
         }
       ],
@@ -4959,11 +4959,11 @@
       "singleSyllable": true,
       "detectedTone": 3,
       "toneOk": true,
-      "durationMs": 690,
+      "durationMs": 695,
       "otherTakes": [
         {
           "take": "a",
-          "heard": "乌有",
+          "heard": "不有",
           "detectedTone": 4
         },
         {
@@ -5014,18 +5014,18 @@
       "character": "里",
       "pinyin": "lǐ",
       "tone": 3,
-      "take": "b",
-      "heard": "梨",
+      "take": "a",
+      "heard": "不理",
       "syllableOk": true,
-      "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 705,
+      "singleSyllable": false,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 675,
       "otherTakes": [
         {
-          "take": "a",
-          "heard": "无狸",
-          "detectedTone": 3
+          "take": "b",
+          "heard": "梨",
+          "detectedTone": 2
         },
         {
           "take": "c",
@@ -5226,12 +5226,12 @@
       "pinyin": "yǔ",
       "tone": 3,
       "take": "b",
-      "heard": "你与",
+      "heard": "与",
       "syllableOk": true,
-      "singleSyllable": false,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 775,
+      "singleSyllable": true,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 770,
       "otherTakes": [
         {
           "take": "a",
@@ -5240,8 +5240,8 @@
         },
         {
           "take": "c",
-          "heard": "え",
-          "detectedTone": 4
+          "heard": "女",
+          "detectedTone": 3
         },
         {
           "take": "d",
@@ -5406,13 +5406,13 @@
       "character": "韭",
       "pinyin": "jiǔ",
       "tone": 3,
-      "take": "c",
-      "heard": "有啊",
-      "syllableOk": false,
-      "singleSyllable": false,
-      "detectedTone": 4,
-      "toneOk": false,
-      "durationMs": 1000,
+      "take": "b",
+      "heard": "九",
+      "syllableOk": true,
+      "singleSyllable": true,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 830,
       "otherTakes": [
         {
           "take": "a",
@@ -5420,8 +5420,8 @@
           "detectedTone": 4
         },
         {
-          "take": "b",
-          "heard": "九",
+          "take": "c",
+          "heard": "金酒",
           "detectedTone": 4
         },
         {
@@ -5588,11 +5588,11 @@
       "pinyin": "shǒu",
       "tone": 3,
       "take": "b",
-      "heard": "一手",
+      "heard": "一首",
       "syllableOk": true,
       "singleSyllable": false,
-      "detectedTone": 2,
-      "toneOk": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 870,
       "otherTakes": [
         {
@@ -5602,7 +5602,7 @@
         },
         {
           "take": "c",
-          "heard": "洗脚",
+          "heard": "七小",
           "detectedTone": 4
         },
         {
@@ -5654,16 +5654,16 @@
       "singleSyllable": true,
       "detectedTone": 3,
       "toneOk": true,
-      "durationMs": 695,
+      "durationMs": 705,
       "otherTakes": [
         {
           "take": "a",
-          "heard": "马",
-          "detectedTone": null
+          "heard": "五马",
+          "detectedTone": 2
         },
         {
           "take": "c",
-          "heard": "嗯",
+          "heard": "哎",
           "detectedTone": 4
         },
         {
@@ -5679,18 +5679,18 @@
       "character": "骨",
       "pinyin": "gǔ",
       "tone": 3,
-      "take": "b",
-      "heard": "哭",
+      "take": "a",
+      "heard": "锅",
       "syllableOk": false,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 765,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 670,
       "otherTakes": [
         {
-          "take": "a",
+          "take": "b",
           "heard": "鼓",
-          "detectedTone": 3
+          "detectedTone": null
         },
         {
           "take": "c",
@@ -5860,22 +5860,22 @@
       "character": "鬼",
       "pinyin": "guǐ",
       "tone": 3,
-      "take": "b",
+      "take": "a",
       "heard": "鬼",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 845,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 680,
       "otherTakes": [
         {
-          "take": "a",
+          "take": "b",
           "heard": "鬼",
-          "detectedTone": 4
+          "detectedTone": 2
         },
         {
           "take": "c",
-          "heard": "通鬼",
+          "heard": "鬼",
           "detectedTone": 4
         },
         {
@@ -5925,13 +5925,13 @@
       "heard": "鸟",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 4,
-      "toneOk": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 805,
       "otherTakes": [
         {
           "take": "a",
-          "heard": "不鸟",
+          "heard": "姑鸟",
           "detectedTone": 4
         },
         {
@@ -5953,12 +5953,12 @@
       "pinyin": "lǔ",
       "tone": 3,
       "take": "b",
-      "heard": "如",
+      "heard": "螺",
       "syllableOk": false,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 700,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 695,
       "otherTakes": [
         {
           "take": "a",
@@ -5967,7 +5967,7 @@
         },
         {
           "take": "c",
-          "heard": "六五",
+          "heard": "我",
           "detectedTone": 2
         },
         {
@@ -6118,7 +6118,7 @@
         },
         {
           "take": "c",
-          "heard": "是九",
+          "heard": "气球",
           "detectedTone": 4
         },
         {
@@ -6168,14 +6168,14 @@
       "heard": "直",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 840,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 830,
       "otherTakes": [
         {
           "take": "a",
           "heard": "止",
-          "detectedTone": 2
+          "detectedTone": 3
         },
         {
           "take": "c",
@@ -6199,8 +6199,8 @@
       "heard": "明",
       "syllableOk": false,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
+      "detectedTone": 3,
+      "toneOk": true,
       "durationMs": 785,
       "otherTakes": [
         {
@@ -6210,12 +6210,12 @@
         },
         {
           "take": "c",
-          "heard": "电人",
+          "heard": "那",
           "detectedTone": 1
         },
         {
           "take": "d",
-          "heard": "民",
+          "heard": "命",
           "detectedTone": 4
         }
       ],
@@ -6230,9 +6230,9 @@
       "heard": "顶",
       "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 800,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 775,
       "otherTakes": [
         {
           "take": "a",
@@ -6246,7 +6246,7 @@
         },
         {
           "take": "d",
-          "heard": "丁",
+          "heard": "叮",
           "detectedTone": 4
         }
       ],
@@ -6261,9 +6261,9 @@
       "heard": "锅",
       "syllableOk": false,
       "singleSyllable": true,
-      "detectedTone": 2,
-      "toneOk": false,
-      "durationMs": 650,
+      "detectedTone": 3,
+      "toneOk": true,
+      "durationMs": 665,
       "otherTakes": [
         {
           "take": "b",
@@ -6273,7 +6273,7 @@
         {
           "take": "c",
           "heard": "我",
-          "detectedTone": 4
+          "detectedTone": 3
         },
         {
           "take": "d",
@@ -6288,22 +6288,22 @@
       "character": "鼠",
       "pinyin": "shǔ",
       "tone": 3,
-      "take": "a",
-      "heard": "不熟",
+      "take": "b",
+      "heard": "熟",
       "syllableOk": true,
-      "singleSyllable": false,
+      "singleSyllable": true,
       "detectedTone": 2,
       "toneOk": false,
-      "durationMs": 975,
+      "durationMs": 895,
       "otherTakes": [
         {
-          "take": "b",
-          "heard": "熟",
-          "detectedTone": null
+          "take": "a",
+          "heard": "无鼠",
+          "detectedTone": 2
         },
         {
           "take": "c",
-          "heard": "气球",
+          "heard": "是九",
           "detectedTone": 4
         },
         {

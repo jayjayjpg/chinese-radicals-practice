@@ -34,6 +34,97 @@ module('Unit | Utility | tone', function () {
     assert.strictEqual(classifyTone(shape([-5, -5.5]), -5), 3, 'low flat');
   });
 
+  test('a long low part with a small late rise is a third tone', function (assert) {
+    // Like the reference clips and natural speech: down to the bottom early,
+    // stays there, and the rise at the end is faint or cut short.
+    const lowThenFaintRise = shape([-6, -8, -8, -8, -8, -8, -8, -6], 40);
+    assert.strictEqual(
+      classifyTone(lowThenFaintRise, -7.5),
+      3,
+      'with a speaker reference',
+    );
+    assert.strictEqual(
+      classifyTone(
+        lowThenFaintRise.map((v) => v + 7.5),
+        0,
+      ),
+      3,
+      'without one (relative to its own median)',
+    );
+  });
+
+  test('a rise that starts early or climbs high stays a second tone', function (assert) {
+    assert.strictEqual(
+      classifyTone(shape([-5, -6, -4, -1, 2], 40), -2),
+      2,
+      'leaves the bottom early',
+    );
+    assert.strictEqual(
+      classifyTone(shape([-5, -5.5, -5.5, -5.5, -5, -2, 1.5], 40), -4),
+      2,
+      'stays low, then rises well above the usual pitch',
+    );
+  });
+
+  test('a falling contour that levels off at the bottom stays a fourth tone', function (assert) {
+    assert.strictEqual(classifyTone(shape([4, 0, -3, -3.5], 40), 0), 4);
+  });
+
+  test('with a speaker reference, the level decides between similar shapes', function (assert) {
+    // A fall that ends at the bottom: from below the usual pitch it is a
+    // third tone (natives often skip the rise), from above it a fourth.
+    const lowFall = shape([-3, -5, -8, -9], 40);
+    assert.strictEqual(
+      classifyTone(lowFall, -6.5, true),
+      3,
+      'low fall, with reference',
+    );
+    assert.strictEqual(
+      classifyTone(shape([4, 2, -1, -2], 40), 1, true),
+      4,
+      'high fall',
+    );
+    assert.strictEqual(
+      classifyTone(
+        lowFall.map((v) => v + 6.5),
+        0,
+        false,
+      ),
+      4,
+      'without a reference, the same low fall reads as a fall',
+    );
+
+    // High with a quick upward scoop at the start is a first tone.
+    const scoop = shape([1, 3.5, 4, 4, 4, 4, 4], 40);
+    assert.strictEqual(
+      classifyTone(scoop, 3.8, true),
+      1,
+      'scoop, with reference',
+    );
+    // A real second tone rising from low to high stays a second tone.
+    assert.strictEqual(classifyTone(shape([0, 6]), 3, true), 2, 'big rise');
+    assert.strictEqual(
+      classifyTone(shape([-6, -5, -3, 0, 2], 40), -3.5, true),
+      2,
+      'low start that rises a lot',
+    );
+  });
+
+  test('a rise after a clear initial fall is a third tone', function (assert) {
+    // Lowest point at 30 %, so position alone would say tone 2; the fall of
+    // over 2 semitones before it says tone 3.
+    const dip = shape([-4, -7, -6, -4, -2, -1], 40);
+    assert.strictEqual(classifyTone(dip, -4.5, true), 3);
+    assert.strictEqual(
+      classifyTone(
+        dip.map((v) => v + 4.5),
+        0,
+        false,
+      ),
+      3,
+    );
+  });
+
   test('detectTone uses the speaker reference to tell low from high flat', function (assert) {
     const lowFlat = framesFromSemitones(shape([-5, -5.5]), 200);
     assert.strictEqual(
@@ -54,6 +145,15 @@ module('Unit | Utility | tone', function () {
       null,
     );
     assert.strictEqual(detectTone([], 200), null);
+  });
+
+  test('a wide third tone keeps the top of its rise', function (assert) {
+    // Mostly at -8, rising to +1: 9 semitones above the median, not an octave
+    // error, so it must not be dropped.
+    const st = shape([-6, -8, -8, -8, -8, -8, -4, 1, 1, 1], 50);
+    const contour = extractSyllableContour(framesFromSemitones(st))!;
+    const top = Math.max(...contour.map((hz) => 12 * Math.log2(hz / 200)));
+    assert.true(top > -1, `highest kept frame at ${top.toFixed(1)} st`);
   });
 
   test('octave jumps are dropped', function (assert) {

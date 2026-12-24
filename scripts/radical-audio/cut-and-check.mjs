@@ -27,9 +27,11 @@ const root = path.join(
 );
 const require = createRequire(path.join(root, 'package.json'));
 const { pinyin } = require('pinyin-pro');
-const { PitchDetector } = require('pitchy');
 const { detectTone, analyzeSyllableContour } = await import(
   path.join(root, 'app/utils/tone.ts')
+);
+const { VoicePitchDetector } = await import(
+  path.join(root, 'app/utils/pitch-detect.ts')
 );
 
 const USAGE = `usage:
@@ -236,7 +238,7 @@ function cutRadical({ rate, samples }, timestamps, position) {
 function pitchFrames({ rate, samples }) {
   const win = Math.round(rate * 0.0427);
   const hop = Math.round(rate * 0.016);
-  const detector = PitchDetector.forFloat32Array(win);
+  const detector = new VoicePitchDetector(win);
   const frames = [];
   for (let i = 0; i + win <= samples.length; i += hop) {
     const w = samples.subarray(i, i + win);
@@ -244,7 +246,8 @@ function pitchFrames({ rate, samples }) {
     for (const v of w) e += v * v;
     const rms = Math.sqrt(e / win);
     const [hz, clarity] = detector.findPitch(w, rate);
-    const voiced = rms >= 0.01 && clarity >= 0.7 && hz >= 60 && hz <= 500;
+    // As DEFAULT_THRESHOLDS in app/utils/pitch-tracker.ts.
+    const voiced = rms >= 0.01 && clarity >= 0.5 && hz >= 60 && hz <= 500;
     frames.push({
       timeMs: (i / rate) * 1000,
       rawHz: hz,
