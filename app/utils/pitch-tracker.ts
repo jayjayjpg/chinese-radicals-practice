@@ -1,4 +1,4 @@
-import { PitchDetector } from 'pitchy';
+import { VoicePitchDetector } from 'chinese-radicals-practice/utils/pitch-detect';
 
 /** One pitch check as measured, before deciding whether it is voiced. */
 export interface RawPitchFrame {
@@ -34,7 +34,11 @@ export interface PitchThresholds {
  * the background noise of each recording.
  */
 export const DEFAULT_THRESHOLDS: Readonly<PitchThresholds> = {
-  minClarity: 0.7,
+  // Clarity drops to 0.5-0.7 where the voice gets breathy or glides fast, as
+  // at the end of a fourth tone or in the low part of a third tone. 0.5 keeps
+  // those frames; frames without a real period rarely get that high once the
+  // detector only searches voice pitches (see ./pitch-detect).
+  minClarity: 0.5,
   minRms: 0.01,
   minHz: 60,
   maxHz: 500,
@@ -90,7 +94,7 @@ export class PitchTracker {
 
   #analyser: AnalyserNode;
   #buffer: Float32Array<ArrayBuffer>;
-  #detector: PitchDetector<Float32Array<ArrayBuffer>>;
+  #detector: VoicePitchDetector;
   #sampleRate: number;
   #rafId: number | null = null;
   #startedAt = 0;
@@ -105,7 +109,7 @@ export class PitchTracker {
     this.#analyser.fftSize = windowSize;
     source.connect(this.#analyser);
     this.#buffer = new Float32Array(this.#analyser.fftSize);
-    this.#detector = PitchDetector.forFloat32Array(this.#analyser.fftSize);
+    this.#detector = new VoicePitchDetector(this.#analyser.fftSize);
     this.#sampleRate = context.sampleRate;
   }
 
@@ -137,6 +141,8 @@ export class PitchTracker {
     const [rawHz, clarity] = this.#detector.findPitch(
       this.#buffer,
       this.#sampleRate,
+      DEFAULT_THRESHOLDS.minHz,
+      DEFAULT_THRESHOLDS.maxHz,
     );
 
     this.frames.push({

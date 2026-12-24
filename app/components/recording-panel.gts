@@ -23,8 +23,8 @@ import {
 } from 'chinese-radicals-practice/utils/speech-recognition';
 import {
   hasMandarinVoice,
-  isSpeechSynthesisSupported,
-  speakMandarin,
+  playRadical,
+  type ReferenceSource,
 } from 'chinese-radicals-practice/utils/reference-audio';
 import {
   MIN_SAMPLES,
@@ -98,16 +98,15 @@ export default class RecordingPanel extends Component<Signature> {
   @tracked mandarinVoiceAvailable = true;
   @tracked isPlayingReference = false;
   @tracked referenceError: string | null = null;
+  /** Clip or speech synthesis, once the reference has been played. */
+  @tracked referenceSource: ReferenceSource | null = null;
   @tracked calibrationSamples = speakerSampleCount();
 
   speechSupported = isSpeechRecognitionSupported();
-  synthesisSupported = isSpeechSynthesisSupported();
   minSamples = MIN_SAMPLES;
 
   constructor(owner: Owner, args: Signature['Args']) {
     super(owner, args);
-    // Users who downloaded the model before get it back from the cache.
-    this.offline.loadIfEnabled();
     void hasMandarinVoice().then((ok) => {
       if (!this.isDestroying) this.mandarinVoiceAvailable = ok;
     });
@@ -121,10 +120,17 @@ export default class RecordingPanel extends Component<Signature> {
       : '● Record';
   }
 
-  /** True when the reference audio reads a same-sounding common character instead. */
+  get usedSynthesis(): boolean {
+    return this.referenceSource === 'synthesis';
+  }
+
+  /**
+   * True when speech synthesis read a same-sounding common character instead
+   * (the clips say the radical itself).
+   */
   get usesStandIn(): boolean {
     const r = this.args.radical;
-    return !!r && r.say !== r.character;
+    return this.usedSynthesis && !!r && r.say !== r.character;
   }
 
   /** True when neither recogniser can check the syllable. */
@@ -151,7 +157,8 @@ export default class RecordingPanel extends Component<Signature> {
     this.referenceError = null;
     this.isPlayingReference = true;
     try {
-      await speakMandarin(radical.say);
+      const source = await playRadical(radical);
+      if (!this.isDestroying) this.referenceSource = source;
     } catch (e) {
       if (!this.isDestroying) {
         this.referenceError = e instanceof Error ? e.message : String(e);
@@ -205,20 +212,23 @@ export default class RecordingPanel extends Component<Signature> {
           </span>
         </div>
 
-        {{#if this.synthesisSupported}}
-          <button
-            type="button"
-            data-test-play-reference
-            disabled={{this.isPlayingReference}}
-            {{on "click" this.playReference}}
-          >▶ Hear it</button>
+        <button
+          type="button"
+          data-test-play-reference
+          disabled={{this.isPlayingReference}}
+          {{on "click" this.playReference}}
+        >▶ Hear it</button>
+        {{#if this.usedSynthesis}}
+          <span class="meta" data-test-reference-fallback>The recorded clip
+            could not be played, so your browser's voice spoke instead.</span>
           {{#unless this.mandarinVoiceAvailable}}
             <span class="warning">No Mandarin voice found on this device; the
               reference may sound wrong.</span>
           {{/unless}}
         {{else}}
-          <span class="warning">This browser cannot play the reference
-            pronunciation.</span>
+          <span class="meta" data-test-voice-credit>Computer-generated voice (<a
+              href="https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh"
+            >Kokoro</a>).</span>
         {{/if}}
         {{#if this.usesStandIn}}
           <span class="meta" data-test-stand-in>Reads

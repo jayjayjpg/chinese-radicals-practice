@@ -60,11 +60,11 @@ module('Unit | Utility | pitch-diagnostics', function () {
   });
 
   test('loud but unclear checks are flagged with the best clarity seen', function (assert) {
-    const r = diagnosePitch(frames(30, { clarity: 0.6 }), setup());
+    const r = diagnosePitch(frames(30, { clarity: 0.4 }), setup());
     const p = problems(r);
     assert.true(
       p.some(
-        (m) => m.includes('30 of 30 loud-enough checks') && m.includes('0.60'),
+        (m) => m.includes('30 of 30 loud-enough checks') && m.includes('0.40'),
       ),
     );
     assert.true(
@@ -76,7 +76,7 @@ module('Unit | Utility | pitch-diagnostics', function () {
     // 5 voiced, 5 unclear, 5 voiced: two runs, neither long enough.
     const split = [
       ...frames(5),
-      ...frames(5, { clarity: 0.5 }, { fromMs: 80 }),
+      ...frames(5, { clarity: 0.3 }, { fromMs: 80 }),
       ...frames(5, {}, { fromMs: 160 }),
     ];
     const r = diagnosePitch(split, setup());

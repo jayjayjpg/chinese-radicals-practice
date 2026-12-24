@@ -17,6 +17,7 @@
   "scripts": {
     "build": "vite build",
     "fetch:sense-voice": "bash scripts/fetch-sense-voice.sh",
+    "generate:radical-audio": "bash scripts/radical-audio/generate.sh",
     "format": "prettier . --cache --write",
     "lint": "concurrently \"npm:lint:*(!fix)\" --names \"lint:\" --prefixColors auto",
     "lint:css": "stylelint \"**/*.css\"",
@@ -29,7 +30,8 @@
     "lint:js:fix": "eslint . --fix",
     "lint:types": "ember-tsc --noEmit",
     "start": "vite",
-    "test": "vite build --mode development && testem ci --port 0"
+    "test": "vite build --mode development && testem ci --port 0",
+    "test:radical-audio": "${PYTHON:-.venv-tts/bin/python} -I -m unittest discover -s scripts/radical-audio/tests"
   },
   "devDependencies": {
     "@babel/core": "^7.29.17",

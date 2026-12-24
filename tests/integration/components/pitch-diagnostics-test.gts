@@ -65,7 +65,7 @@ module('Integration | Component | pitch-diagnostics', function (hooks) {
   test('the panel opens diagnostics automatically when no syllable was found', async function (assert) {
     const recorder = this.owner.lookup('service:voice-recorder');
     recorder.recordings = [
-      fakeRecording(frames(40, { clarity: 0.5 })),
+      fakeRecording(frames(40, { clarity: 0.3 })),
       {
         ...fakeRecording([
           ...silence(5),

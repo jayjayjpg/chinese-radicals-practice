@@ -14,3 +14,4 @@ ember-cli-update.json
 
 # downloaded third-party files
 /vendor/
+/.venv-tts/

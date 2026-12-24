@@ -1,0 +1,5 @@
+sherpa-onnx==2.0.4
+numpy
+soundfile
+pyworld
+setuptools<81  # pyworld 0.3.5 still imports pkg_resources
