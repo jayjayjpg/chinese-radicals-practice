@@ -194,9 +194,10 @@ export default class RecordingPanel extends Component<Signature> {
                 reference may sound wrong.</span>
             {{/unless}}
           {{else}}
-            <span class="meta" data-test-voice-credit>Computer-generated voice (<a
-                href="https://ttsmaker.com/"
-              >TTSMaker</a>).</span>
+            <span class="meta" data-test-voice-credit>Synthetic voice:
+              <a
+                href="https://learn.microsoft.com/azure/ai-services/speech-service/text-to-speech"
+              >Microsoft Azure AI Speech</a>.</span>
           {{/if}}
           {{#if this.usesStandIn}}
             <span class="meta" data-test-stand-in>Reads

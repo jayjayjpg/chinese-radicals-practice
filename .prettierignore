@@ -15,3 +15,6 @@ ember-cli-update.json
 # downloaded third-party files
 /vendor/
 /.venv-tts/
+
+# written by scripts/azure-audio/generate.mjs
+/scripts/azure-audio/last-run.json

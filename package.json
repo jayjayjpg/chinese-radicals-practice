@@ -17,6 +17,7 @@
   "scripts": {
     "build": "vite build",
     "fetch:sense-voice": "bash scripts/fetch-sense-voice.sh",
+    "generate:azure-audio": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/azure-audio/generate.mjs",
     "generate:radical-audio": "bash scripts/radical-audio/generate.sh",
     "format": "prettier . --cache --write",
     "lint": "concurrently \"npm:lint:*(!fix)\" --names \"lint:\" --prefixColors auto",
