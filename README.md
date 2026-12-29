@@ -1,7 +1,13 @@
 # chinese-radicals-practice
 
+Practise the Mandarin pronunciation of the 214 Kangxi radicals. Pick a
+radical, listen to a reference recording, then record yourself: the app
+checks the syllable (with on-device speech recognition) and the tone (from
+your pitch), all in the browser.
+
+Live site: <https://jayjayjpg.github.io/chinese-radicals-practice/>
+
 This README outlines the details of collaborating on this Ember application.
-A short introduction of this app could easily go here.
 
 ## Prerequisites
 
@@ -36,7 +42,8 @@ To regenerate them:
 
 1. Create an Azure Speech resource on the **paid (S0) tier**: Microsoft's
    Product Terms only let paid-tier customers use the audio of prebuilt
-   voices. Save a dated copy of those terms.
+   voices. Save a dated copy of those terms in `licenses/` (the current one is
+   `licenses/Microsoft Product Terms.pdf`).
 2. Check the requests without a key:
    `npm run generate:azure-audio -- --dry-run 27`
 3. Generate, with the key and region from the resource's "Keys and Endpoint"
@@ -46,11 +53,11 @@ To regenerate them:
 
 Each radical is one request, with its pinyin given explicitly so it is read
 exactly as the app practises it, spoken 20 % slower than normal so the tone
-is easier to hear (`AZURE_RATE`, e.g. `AZURE_RATE=-30%`, changes that). With `--plain`, characters that have only
-that one reading are sent without the pinyin hint, read by the voice's own
-dictionary. The script overwrites
-`public/audio/radicals/` and records the date, voice and region in
-`scripts/azure-audio/last-run.json`.
+is easier to hear (`AZURE_RATE`, e.g. `AZURE_RATE=-30%`, changes that). With
+`--plain`, characters that have only that one reading are sent without the
+pinyin hint, read by the voice's own dictionary. The script overwrites
+`public/audio/radicals/` and records the date, voice and rate of each clip,
+and the region, in `scripts/azure-audio/last-run.json`.
 
 #### Kokoro voice (alternative)
 

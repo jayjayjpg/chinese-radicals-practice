@@ -21,11 +21,11 @@ and keep the model's name. The app shows that credit in its footer.
 ## Reference audio (Microsoft Azure AI Speech)
 
 The clips in `public/audio/radicals/` were generated with the prebuilt neural
-voice `zh-CN-YunxiNeural` of Microsoft Azure AI Speech (20 % slower than its
-normal rate), on a paid (S0) Speech
-resource, by `scripts/azure-audio/generate.mjs`. `scripts/azure-audio/last-run.json`
-records when and with which voice each clip was generated, and the region
-(December 2026, eastus).
+voice `zh-CN-YunxiNeural` of Microsoft Azure AI Speech, spoken 20 % slower
+than its normal rate, on a paid (S0) Speech resource, by
+`scripts/azure-audio/generate.mjs` on 29 December 2026 (region eastus).
+`scripts/azure-audio/last-run.json` records when, with which voice and at
+which rate each clip was generated.
 
 They are used under Microsoft's
 [Product Terms](https://www.microsoft.com/licensing/terms) for Azure, which
@@ -44,8 +44,13 @@ Conditions that apply to this project:
 - **Regenerating:** only with a paid-tier resource; the free tier (F0) is not
   covered by the output clause.
 
-A dated copy of the terms as they stood when the clips were generated should
-be kept with the project's records.
+`Microsoft Product Terms.pdf` in this folder is a copy of the Azure Product
+Terms as they stood when the clips were generated (saved 29 December 2026).
+Its "Text-to-Speech (TTS) Services" section reads: "TTS Service output use
+rights: For Customers of the paid tier TTS Service only, Customer may use the
+audio output of prebuilt neural voices …", and its "Limit on Customer use of
+service output" forbids using the output "to create, train, or improve
+(directly or indirectly) a similar or competing product or service".
 
 Kokoro's Chinese voices were trained on recordings that the dataset company
 LongMaoData granted freely and permissively to the Kokoro project (per the
