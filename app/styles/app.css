@@ -21,12 +21,66 @@ body {
   position: sticky;
   top: 0;
   z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
   max-height: 60vh;
-  overflow-y: auto;
   padding: 12px 16px;
   background: #fff;
   border: 1px solid #ddd;
   border-radius: 8px;
+}
+
+/* Left: controls and the latest result. Right: earlier runs. Each scrolls on its own. */
+.panel-main,
+.panel-history {
+  min-height: 0;
+  max-height: calc(60vh - 24px);
+  overflow-y: auto;
+}
+
+.panel-history {
+  padding-left: 16px;
+  border-left: 1px solid #eee;
+}
+
+@media (width <= 760px) {
+  .recording-panel {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .panel-main,
+  .panel-history {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .panel-history {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+.history-toggle {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.latest-result {
+  margin-top: 12px;
+}
+
+.latest-result h3 {
+  margin: 0 0 4px;
+  font-size: 0.85em;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .selected-radical {
@@ -64,17 +118,17 @@ button.link {
   border-top: 1px solid #eee;
 }
 
-.recordings dl {
+.recording-result dl {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 4px 12px;
 }
 
-.recordings dt {
+.recording-result dt {
   font-weight: 600;
 }
 
-.recordings dd {
+.recording-result dd {
   margin: 0;
 }
 
@@ -102,6 +156,36 @@ button.link {
   stroke: #b00020;
 }
 
+.recording-result.latest {
+  padding: 12px 16px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.recording-result.latest:has(.verdict.ok) {
+  border-color: #1a7f37;
+  background: #f0faf2;
+}
+
+.recording-result.latest:has(.verdict.bad) {
+  border-color: #b00020;
+  background: #fdf2f4;
+}
+
+.recording-result.latest .verdict {
+  margin-top: 0;
+  font-size: 1.35em;
+}
+
+.recording-result.latest dl {
+  font-size: 1.1em;
+}
+
+.recording-result:not(.latest) {
+  font-size: 0.9em;
+}
+
 /* Radical tiles */
 .radical-grid {
   display: grid;
@@ -116,6 +200,7 @@ button.link {
   flex-direction: column;
   align-items: center;
   width: 100%;
+  height: 100%;
   padding: 8px 4px;
   border: 1px solid #ddd;
   border-radius: 8px;
@@ -153,6 +238,58 @@ button.link {
   color: #666;
   font-size: 0.8em;
   text-align: center;
+}
+
+/* Kangxi form, variants and other meanings */
+.radical-kangxi,
+.radical-variants,
+.radical-alternatives {
+  display: block;
+  margin-top: 4px;
+  color: #777;
+  font-size: 0.72em;
+  line-height: 1.35;
+}
+
+.radical-kangxi [lang],
+.radical-variant [lang] {
+  color: #222;
+  font-size: 1.35em;
+}
+
+.radical-variant + .radical-variant::before {
+  content: " · ";
+}
+
+.radical-alternatives {
+  padding-top: 4px;
+  border-top: 1px dashed #ddd;
+}
+
+.radical-alternatives-label,
+.radical-alternative {
+  display: block;
+}
+
+.radical-alternatives-label {
+  font-size: 0.9em;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.radical-alternative strong {
+  color: #444;
+}
+
+.radical-tile .radical-kangxi,
+.radical-tile .radical-variants,
+.radical-tile .radical-alternatives {
+  text-align: center;
+}
+
+.selected-radical-text {
+  display: flex;
+  flex-direction: column;
 }
 
 /* Diagnostics (debug view) */
