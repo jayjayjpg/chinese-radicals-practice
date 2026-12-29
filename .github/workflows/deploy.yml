@@ -1,0 +1,78 @@
+name: Deploy to GitHub Pages
+
+# Builds the app and publishes it at
+# https://<owner>.github.io/<repository name>/
+# One-time setup: Settings → Pages → Build and deployment → Source: GitHub Actions.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push waits rather than cancelling one
+# that is already publishing.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: "Build"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Run Tests
+        run: npm test
+
+      # The offline speech model (~255 MB) is not in the repository: fetch it
+      # once and reuse it until the fetch script (its version) changes.
+      - name: Cache speech model
+        uses: actions/cache@v4
+        with:
+          path: vendor/sherpa-onnx
+          key: sense-voice-${{ hashFiles('scripts/fetch-sense-voice.sh') }}
+      - name: Fetch speech model
+        run: npm run fetch:sense-voice
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Build
+        run: npm run build
+        env:
+          # The site lives under the repository name, e.g. /chinese-radicals-practice/.
+          ROOT_URL: /${{ github.event.repository.name }}/
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    name: "Deploy"
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
