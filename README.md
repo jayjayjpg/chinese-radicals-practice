@@ -71,7 +71,19 @@ Make use of the many generators for code, try `npm exec ember help generate` for
 
 ### Deploying
 
-Specify what it takes to deploy your app.
+Every push to `main` deploys the app to GitHub Pages
+(`.github/workflows/deploy.yml`), at
+`https://<owner>.github.io/<repository name>/`. It can also be started by hand
+from the Actions tab ("Deploy to GitHub Pages" → "Run workflow"). The workflow
+lints, tests, fetches the speech model, builds with
+`ROOT_URL=/<repository name>/` and publishes `dist/`.
+
+One-time setup: in the repository's Settings → Pages, set "Source" to
+"GitHub Actions".
+
+To serve the app from another sub-path, build with that path, e.g.
+`ROOT_URL=/my-path/ npm run build` (it must start and end with `/`). Without
+`ROOT_URL` the app expects to be served from `/`.
 
 ## Further Reading / Useful Links
 

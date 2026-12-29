@@ -76,6 +76,8 @@ function senseVoiceAssets() {
 }
 
 export default defineConfig({
+  // Must match rootURL in config/environment.js (both read ROOT_URL).
+  base: process.env.ROOT_URL || '/',
   plugins: [
     classicEmberSupport(),
     ember(),

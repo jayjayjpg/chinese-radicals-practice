@@ -1,10 +1,23 @@
 'use strict';
 
+/**
+ * Where the app is served from, e.g. `/chinese-radicals-practice/` on GitHub
+ * Pages (set by .github/workflows/deploy.yml). vite.config.mjs uses the same
+ * value as Vite's `base`.
+ */
+function rootURL() {
+  const url = process.env.ROOT_URL || '/';
+  if (!url.startsWith('/') || !url.endsWith('/')) {
+    throw new Error(`ROOT_URL must start and end with "/", got "${url}"`);
+  }
+  return url;
+}
+
 module.exports = function (environment) {
   const ENV = {
     modulePrefix: 'chinese-radicals-practice',
     environment,
-    rootURL: '/',
+    rootURL: rootURL(),
     locationType: 'history',
     EmberENV: {
       EXTEND_PROTOTYPES: false,
