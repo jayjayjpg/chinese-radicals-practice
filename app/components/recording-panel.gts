@@ -212,6 +212,7 @@ export default class RecordingPanel extends Component<Signature> {
 
         <button
           type="button"
+          class="primary {{if this.recorder.isRecording 'is-recording'}}"
           data-test-record-button
           disabled={{this.recorder.isStarting}}
           {{on "click" this.toggle}}
