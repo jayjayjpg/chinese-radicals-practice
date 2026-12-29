@@ -26,9 +26,13 @@ You will need the following things properly installed on your computer.
 ### Reference audio
 
 The clips in `public/audio/radicals/` (one per radical, `001.mp3`–`214.mp3`)
-were generated with the Kokoro v1.1-zh text-to-speech model, so nothing is
-synthesised at runtime. To regenerate them (e.g. with another voice), follow
-the setup at the top of `scripts/radical-audio/generate.sh`, then run
+were made with TTSMaker (ttsmaker.com): one recording of all 214 radicals in
+list order, with 2 s pauses between them, cut at the pauses. Nothing is
+synthesised at runtime.
+
+The scripts in `scripts/radical-audio/` generate clips with the Kokoro v1.1-zh
+model instead. Running them **replaces the TTSMaker clips** with Kokoro ones:
+follow the setup at the top of `scripts/radical-audio/generate.sh`, then run
 `npm run generate:radical-audio`. It writes a quality report to
 `scripts/radical-audio/report.json`: SenseVoice's transcription of each clip
 and the app's own tone classification of it.

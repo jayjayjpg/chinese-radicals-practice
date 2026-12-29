@@ -6,15 +6,19 @@ model is only needed to regenerate the reference clips (see
 `scripts/radical-audio/`) and goes into `vendor/kokoro/`. None of them are
 part of this repository; only the generated clips are.
 
-| Component                                                                                                                    | What it is                                                                   | Licence                                                       |
-| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) v2.0.4 WebAssembly build                                                | Speech recognition runtime                                                   | Apache License 2.0 (`sherpa-onnx-LICENSE`)                    |
-| [SenseVoice-Small](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) (int8 ONNX export)                                    | Speech recognition model, © Alibaba Group                                    | FunASR Model Open Source License 1.1 (`FunASR-MODEL_LICENSE`) |
-| [Kokoro-82M v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) (sherpa-onnx export)                                 | Text-to-speech model that generated the clips in `public/audio/radicals/`    | Apache License 2.0 (`kokoro-LICENSE`)                         |
-| [pyworld](https://github.com/JeremyCCHsu/Python-Wrapper-for-World-Vocoder) 0.3.5 / [WORLD](https://github.com/mmorise/World) | Vocoder that reshapes the third-tone clips (installed by `requirements.txt`) | MIT (pyworld), modified BSD (WORLD)                           |
+| Component                                                                                                                    | What it is                                                                        | Licence                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) v2.0.4 WebAssembly build                                                | Speech recognition runtime                                                        | Apache License 2.0 (`sherpa-onnx-LICENSE`)                    |
+| [SenseVoice-Small](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) (int8 ONNX export)                                    | Speech recognition model, © Alibaba Group                                         | FunASR Model Open Source License 1.1 (`FunASR-MODEL_LICENSE`) |
+| [Kokoro-82M v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) (sherpa-onnx export)                                 | Text-to-speech model of `scripts/radical-audio/` (not used for the current clips) | Apache License 2.0 (`kokoro-LICENSE`)                         |
+| [pyworld](https://github.com/JeremyCCHsu/Python-Wrapper-for-World-Vocoder) 0.3.5 / [WORLD](https://github.com/mmorise/World) | Vocoder that reshapes the third-tone clips (installed by `requirements.txt`)      | MIT (pyworld), modified BSD (WORLD)                           |
 
 The FunASR licence asks users of the model to credit its source and author
 and keep the model's name. The app shows that credit in its footer.
+
+The clips in `public/audio/radicals/` were made with
+[TTSMaker](https://ttsmaker.com/). Its terms of use for generated audio have
+not been checked yet (TODO before publishing the app).
 
 Kokoro's Chinese voices were trained on recordings that the dataset company
 LongMaoData granted freely and permissively to the Kokoro project (per the

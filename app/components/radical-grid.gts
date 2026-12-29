@@ -2,6 +2,7 @@ import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import type { TOC } from '@ember/component/template-only';
 import type { Radical } from 'chinese-radicals-practice/data/radicals';
+import RadicalDetails from 'chinese-radicals-practice/components/radical-details';
 
 interface Signature {
   Args: {
@@ -25,10 +26,14 @@ const RadicalGrid: TOC<Signature> = <template>
           {{on "click" (fn @onSelect radical)}}
         >
           <span class="radical-number">{{radical.number}}</span>
-          <span class="radical-character" lang="zh">{{radical.character}}</span>
+          <span
+            class="radical-character"
+            lang="zh-CN"
+          >{{radical.character}}</span>
           <span class="radical-pinyin">{{radical.pinyin}}</span>
           <span class="radical-tone">tone {{radical.tone}}</span>
           <span class="radical-meaning">{{radical.meaning}}</span>
+          <RadicalDetails @radical={{radical}} />
         </button>
       </li>
     {{/each}}

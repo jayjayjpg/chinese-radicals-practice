@@ -1,7 +1,7 @@
 {
   "summary": {
     "clips": 214,
-    "syllableOk": 194,
+    "syllableOk": 195,
     "singleSyllable": 198,
     "toneOk": 185,
     "voiceRefHz": 196,
@@ -470,33 +470,33 @@
     {
       "number": 16,
       "character": "几",
-      "pinyin": "jǐ",
-      "tone": 3,
-      "take": "b",
-      "heard": "姐",
-      "syllableOk": false,
+      "pinyin": "jī",
+      "tone": 1,
+      "take": "d",
+      "heard": "鸡",
+      "syllableOk": true,
       "singleSyllable": true,
-      "detectedTone": 3,
+      "detectedTone": 1,
       "toneOk": true,
-      "durationMs": 790,
+      "durationMs": 420,
       "otherTakes": [
         {
           "take": "a",
-          "heard": "几",
-          "detectedTone": 3
+          "heard": "记",
+          "detectedTone": 4
+        },
+        {
+          "take": "b",
+          "heard": "七",
+          "detectedTone": 4
         },
         {
           "take": "c",
-          "heard": "升级",
-          "detectedTone": 3
-        },
-        {
-          "take": "d",
-          "heard": "鸡",
-          "detectedTone": 4
+          "heard": "你记",
+          "detectedTone": 2
         }
       ],
-      "reshaped": true
+      "reshaped": false
     },
     {
       "number": 17,
@@ -806,19 +806,14 @@
       "character": "厂",
       "pinyin": "hǎn",
       "tone": 3,
-      "take": "d",
-      "heard": "寒",
+      "take": "a",
+      "heard": "喊",
       "syllableOk": true,
       "singleSyllable": true,
       "detectedTone": 3,
       "toneOk": true,
-      "durationMs": 695,
+      "durationMs": 725,
       "otherTakes": [
-        {
-          "take": "a",
-          "heard": "喊",
-          "detectedTone": 2
-        },
         {
           "take": "b",
           "heard": "含",
@@ -828,6 +823,11 @@
           "take": "c",
           "heard": "嗨",
           "detectedTone": 4
+        },
+        {
+          "take": "d",
+          "heard": "汉",
+          "detectedTone": 3
         }
       ],
       "reshaped": true
@@ -1595,21 +1595,21 @@
       "pinyin": "yǎn",
       "tone": 3,
       "take": "b",
-      "heard": "很严",
+      "heard": "盐",
       "syllableOk": true,
-      "singleSyllable": false,
+      "singleSyllable": true,
       "detectedTone": 3,
       "toneOk": true,
-      "durationMs": 895,
+      "durationMs": 870,
       "otherTakes": [
         {
           "take": "a",
-          "heard": "不衍",
-          "detectedTone": 2
+          "heard": "敷衍",
+          "detectedTone": 4
         },
         {
           "take": "c",
-          "heard": "一眼",
+          "heard": "一言",
           "detectedTone": 4
         },
         {
@@ -6193,29 +6193,29 @@
     {
       "number": 205,
       "character": "黽",
-      "pinyin": "mǐn",
+      "pinyin": "měng",
       "tone": 3,
-      "take": "b",
-      "heard": "明",
+      "take": "a",
+      "heard": "五忙",
       "syllableOk": false,
-      "singleSyllable": true,
+      "singleSyllable": false,
       "detectedTone": 3,
       "toneOk": true,
-      "durationMs": 785,
+      "durationMs": 880,
       "otherTakes": [
         {
-          "take": "a",
-          "heard": "民",
-          "detectedTone": 3
+          "take": "b",
+          "heard": "门",
+          "detectedTone": 2
         },
         {
           "take": "c",
-          "heard": "那",
-          "detectedTone": 1
+          "heard": "不忙",
+          "detectedTone": 3
         },
         {
           "take": "d",
-          "heard": "命",
+          "heard": "芒",
           "detectedTone": 4
         }
       ],

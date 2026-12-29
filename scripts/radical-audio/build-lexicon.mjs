@@ -45,14 +45,16 @@ const best = (key) => {
 
 const entries = [];
 const manifest = [];
+// Keyed by the Kangxi form, which is unique: two radicals can share a
+// mainland form (鬥 dòu is simplified to 斗, radical 68 dǒu).
 for (const r of RADICALS) {
   const key = convert(r.pinyin, { format: 'symbolToNum' }).replace('ü', 'v');
   const phonemes = best(key);
-  if (!phonemes) throw new Error(`No phonemes for ${r.character} ${r.pinyin}`);
-  entries.push(`${r.character} ${phonemes}`);
+  if (!phonemes) throw new Error(`No phonemes for ${r.kangxi} ${r.pinyin}`);
+  entries.push(`${r.kangxi} ${phonemes}`);
   manifest.push({
     number: r.number,
-    character: r.character,
+    character: r.kangxi,
     pinyin: r.pinyin,
     tone: r.tone,
     phonemes,
@@ -60,7 +62,7 @@ for (const r of RADICALS) {
 }
 
 // The radicals' own entries replace any existing ones.
-const chars = new Set(RADICALS.map((r) => r.character));
+const chars = new Set(RADICALS.map((r) => r.kangxi));
 const rest = lines.filter((l) => !chars.has(l.trim().split(/\s+/)[0]));
 writeFileSync(lexiconOut, [...entries, ...rest].join('\n'));
 writeFileSync(manifestOut, JSON.stringify(manifest, null, 2));
