@@ -1,19 +1,147 @@
-/* Placeholder styles. The UI is not designed yet. */
+/*
+ * Theme: the red and yellow of the Chinese flag, muted as if seen through a
+ * matte photo filter. Every text colour on its background meets WCAG AAA
+ * (7:1; 4.5:1 for large text), measured for each pair below.
+ */
+:root {
+  --paper: #f2e9d8; /* page background, muted wheat */
+  --surface: #fbf6ec; /* panels and tiles */
+  --ink: #2b1d17; /* body text: 13.5:1 on paper, 15.1:1 on surface */
+  --ink-soft: #56392e; /* secondary text: 8.6:1 on paper, 7.9:1 on gold-soft */
+  --red: #7d2e24; /* brick red backgrounds; cream text on it: 8.5:1 */
+  --red-deep: #6a261d; /* hover; cream on it: 10.2:1 */
+  --red-ink: #7a2a20; /* red text: 8.0:1 on paper, 7.4:1 on gold-soft */
+  --cream: #fbf6ec; /* text on red */
+  --gold: #d4b06a; /* borders and ornaments only (ink on it: 7.9:1) */
+  --gold-soft: #efe0bb; /* highlight backgrounds; gold-soft on red: 7.0:1 */
+  --ok: #244a26; /* 9.4:1 on surface, 8.2:1 on ok-bg */
+  --ok-bg: #e5ead2;
+  --bad: #8a2219; /* 8.4:1 on surface, 7.1:1 on bad-bg */
+  --bad-bg: #f4dfd6;
+  --line: #dccbad; /* hairlines (decorative) */
+  --shadow: 0 1px 2px rgb(43 29 23 / 8%), 0 4px 14px rgb(43 29 23 / 6%);
+  --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", stsong, serif;
+
+  color-scheme: light;
+}
+
 body {
-  font-family: system-ui, sans-serif;
   max-width: 1080px;
   margin: 0 auto;
   padding: 24px;
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+  line-height: 1.45;
+
+  /* A soft, matte wash of red and yellow light over the paper. */
+  background:
+    radial-gradient(circle at 8% 0%, rgb(212 176 106 / 22%), transparent 40%),
+    radial-gradient(circle at 100% 30%, rgb(125 46 36 / 8%), transparent 45%),
+    var(--paper);
+  background-attachment: fixed;
+}
+
+main > h1 {
+  position: relative;
+  margin: 0 0 20px;
+  padding: 18px 24px 18px 64px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--red), var(--red-deep));
+  box-shadow: var(--shadow);
+  color: var(--cream);
+  font-family: var(--serif);
+  font-size: 1.9rem;
+  letter-spacing: 0.01em;
+}
+
+/* Five stars, after the flag: one large, four small (gold-soft on red: 7:1). */
+main > h1::before,
+main > h1::after {
+  position: absolute;
+  color: var(--gold-soft);
+  line-height: 1;
+}
+
+main > h1::before {
+  top: 14px;
+  left: 18px;
+  content: "★";
+  font-size: 1.5rem;
+}
+
+main > h1::after {
+  top: 10px;
+  left: 44px;
+  content: "★\A  ★\A  ★\A ★";
+  font-size: 0.5rem;
+  line-height: 1.15;
+  white-space: pre;
+}
+
+h2 {
+  margin: 28px 0 12px;
+  color: var(--red-ink);
+  font-family: var(--serif);
+}
+
+a {
+  color: var(--red-ink);
+}
+
+a:hover {
+  color: var(--red-deep);
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+button {
+  padding: 6px 12px;
+  border: 1px solid var(--red-ink);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--red-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  border-color: var(--ink-soft);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+button:hover:not(:disabled) {
+  background: var(--gold-soft);
+}
+
+button.primary {
+  padding: 8px 18px;
+  border-color: var(--red);
+  background: var(--red);
+  color: var(--cream);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--red-deep);
+}
+
+button.primary.is-recording {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold);
 }
 
 .warning,
 .error,
 .bad {
-  color: #b00020;
+  color: var(--bad);
 }
 
 .ok {
-  color: #1a7f37;
+  color: var(--ok);
 }
 
 /* Practice panel stays in view while scrolling the grid. */
@@ -25,10 +153,12 @@ body {
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 16px;
   max-height: 60vh;
-  padding: 12px 16px;
-  background: #fff;
-  border: 1px solid #ddd;
-  border-radius: 8px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--red);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 /* Left: controls and the latest result. Right: earlier runs. Each scrolls on its own. */
@@ -41,7 +171,7 @@ body {
 
 .panel-history {
   padding-left: 16px;
-  border-left: 1px solid #eee;
+  border-left: 1px solid var(--line);
 }
 
 @media (width <= 760px) {
@@ -62,10 +192,12 @@ body {
   }
 }
 
-.history-toggle {
+.history-toggle,
+.history-toggle:hover:not(:disabled) {
   padding: 4px 0;
   border: 0;
   background: none;
+  color: var(--red-ink);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -78,7 +210,7 @@ body {
 .latest-result h3 {
   margin: 0 0 4px;
   font-size: 0.85em;
-  color: #666;
+  color: var(--ink-soft);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -91,18 +223,31 @@ body {
 }
 
 .selected-radical .radical-character {
+  display: grid;
+  place-items: center;
+  min-width: 4.2rem;
+  height: 4.2rem;
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  background: var(--gold-soft);
+  color: var(--ink);
+  font-family: var(--serif);
   font-size: 3rem;
+  line-height: 1;
 }
 
 .calibration,
 .meta {
-  color: #666;
+  color: var(--ink-soft);
   font-size: 0.85em;
 }
 
-button.link {
+button.link,
+button.link:hover:not(:disabled) {
+  padding: 0;
   border: 0;
   background: none;
+  font-weight: inherit;
   color: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -115,7 +260,7 @@ button.link {
 .recordings li {
   margin: 12px 0;
   padding-top: 8px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--line);
 }
 
 .recording-result dl {
@@ -139,7 +284,7 @@ button.link {
 .contour {
   display: block;
   margin-top: 4px;
-  background: #fafafa;
+  background: var(--paper);
 }
 
 .contour polyline {
@@ -148,29 +293,29 @@ button.link {
 }
 
 .contour .target {
-  stroke: #999;
+  stroke: var(--ink-soft);
   stroke-dasharray: 4 4;
 }
 
 .contour .spoken {
-  stroke: #b00020;
+  stroke: var(--red);
 }
 
 .recording-result.latest {
   padding: 12px 16px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fafafa;
+  background: var(--paper);
 }
 
 .recording-result.latest:has(.verdict.ok) {
-  border-color: #1a7f37;
-  background: #f0faf2;
+  border-color: var(--ok);
+  background: var(--ok-bg);
 }
 
 .recording-result.latest:has(.verdict.bad) {
-  border-color: #b00020;
-  background: #fdf2f4;
+  border-color: var(--bad);
+  background: var(--bad-bg);
 }
 
 .recording-result.latest .verdict {
@@ -202,40 +347,54 @@ button.link {
   width: 100%;
   height: 100%;
   padding: 8px 4px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   font: inherit;
   cursor: pointer;
 }
 
-.radical-tile:hover {
-  border-color: #999;
+.radical-tile:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: var(--surface);
+  box-shadow: inset 0 -3px 0 var(--gold);
 }
 
-.radical-tile[aria-pressed="true"] {
-  border-color: #222;
-  outline: 2px solid #222;
+/* The selected tile turns red; all its text becomes cream (8.5:1). */
+.radical-tile[aria-pressed="true"],
+.radical-tile[aria-pressed="true"]:hover {
+  border-color: var(--red);
+  background: var(--red);
+  box-shadow:
+    var(--shadow),
+    inset 0 -3px 0 var(--gold);
+}
+
+.radical-tile[aria-pressed="true"] * {
+  color: var(--cream);
 }
 
 .radical-number {
   align-self: flex-start;
-  color: #999;
+  color: var(--ink-soft);
   font-size: 0.7em;
 }
 
 .radical-tile .radical-character {
-  font-size: 2rem;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 2.1rem;
   line-height: 1.2;
 }
 
 .radical-pinyin {
-  font-weight: 600;
+  color: var(--red-ink);
+  font-weight: 700;
 }
 
 .radical-tone,
 .radical-meaning {
-  color: #666;
+  color: var(--ink-soft);
   font-size: 0.8em;
   text-align: center;
 }
@@ -246,14 +405,14 @@ button.link {
 .radical-alternatives {
   display: block;
   margin-top: 4px;
-  color: #777;
+  color: var(--ink-soft);
   font-size: 0.72em;
   line-height: 1.35;
 }
 
 .radical-kangxi [lang],
 .radical-variant [lang] {
-  color: #222;
+  color: var(--ink);
   font-size: 1.35em;
 }
 
@@ -263,7 +422,7 @@ button.link {
 
 .radical-alternatives {
   padding-top: 4px;
-  border-top: 1px dashed #ddd;
+  border-top: 1px dashed var(--line);
 }
 
 .radical-alternatives-label,
@@ -278,13 +437,17 @@ button.link {
 }
 
 .radical-alternative strong {
-  color: #444;
+  color: var(--ink);
 }
 
 .radical-tile .radical-kangxi,
 .radical-tile .radical-variants,
 .radical-tile .radical-alternatives {
   text-align: center;
+}
+
+.radical-tile[aria-pressed="true"] .radical-alternatives {
+  border-top-color: rgb(251 246 236 / 35%);
 }
 
 .selected-radical-text {
@@ -295,7 +458,7 @@ button.link {
 /* Diagnostics (debug view) */
 .diagnostics summary {
   cursor: pointer;
-  color: #666;
+  color: var(--ink-soft);
   font-size: 0.85em;
 }
 
@@ -309,26 +472,26 @@ button.link {
 }
 
 .pitch-diagnostics .notes {
-  color: #666;
+  color: var(--ink-soft);
 }
 
 .diagnostics-chart {
   display: block;
   max-width: 100%;
   height: auto;
-  background: #fafafa;
+  background: var(--paper);
 }
 
 .diagnostics-chart .run {
-  fill: #fde7e9;
+  fill: var(--gold-soft);
 }
 
 .diagnostics-chart .voiced {
-  fill: #b00020;
+  fill: var(--red);
 }
 
 .diagnostics-chart .rejected {
-  fill: #aaa;
+  fill: #b9a68c;
 }
 
 .diagnostics-chart polyline {
@@ -337,21 +500,21 @@ button.link {
 }
 
 .diagnostics-chart .clarity {
-  stroke: #1f5fbf;
+  stroke: #3e5b70;
 }
 
 .diagnostics-chart .volume {
-  stroke: #1a7f37;
+  stroke: var(--ok);
 }
 
 .diagnostics-chart .threshold {
-  stroke: #666;
+  stroke: var(--ink-soft);
   stroke-dasharray: 3 3;
 }
 
 .diagnostics-chart text {
   font-size: 9px;
-  fill: #666;
+  fill: var(--ink-soft);
 }
 
 .diagnostics-chart .lane {
@@ -364,7 +527,7 @@ button.link {
 
 .pitch-diagnostics .legend,
 .pitch-diagnostics .muted {
-  color: #666;
+  color: var(--ink-soft);
 }
 
 .diagnostics-facts {
@@ -386,11 +549,11 @@ button.link {
 }
 
 .recording-status.live {
-  color: #b00020;
+  color: var(--bad);
 }
 
 .mic-status {
-  color: #666;
+  color: var(--ink-soft);
   font-size: 0.85em;
 }
 
