@@ -368,7 +368,7 @@ export default class PitchDiagnostics extends Component<Signature> {
         <dd data-test-diagnostics-recognition>
           {{#each @recording.recognitions as |r|}}
             <span class="engine">{{engineName r}}:
-              <span lang="zh">{{engineSummary r}}</span></span>
+              <span lang="zh-CN">{{engineSummary r}}</span></span>
           {{else}}
             no speech recogniser listened
           {{/each}}

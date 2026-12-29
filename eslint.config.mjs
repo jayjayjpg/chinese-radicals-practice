@@ -43,7 +43,7 @@ const parserOptions = {
 };
 
 export default defineConfig([
-  globalIgnores(['dist/', 'coverage/', 'vendor/', '!**/.*']),
+  globalIgnores(['dist/', 'coverage/', 'vendor/', '.venv-tts/', '!**/.*']),
   js.configs.recommended,
   ember.configs.base,
   ember.configs.gjs,
