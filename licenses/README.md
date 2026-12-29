@@ -21,9 +21,11 @@ and keep the model's name. The app shows that credit in its footer.
 ## Reference audio (Microsoft Azure AI Speech)
 
 The clips in `public/audio/radicals/` were generated with the prebuilt neural
-voice `zh-CN-YunxiNeural` of Microsoft Azure AI Speech, on a paid (S0) Speech
+voice `zh-CN-YunxiNeural` of Microsoft Azure AI Speech (20 % slower than its
+normal rate), on a paid (S0) Speech
 resource, by `scripts/azure-audio/generate.mjs`. `scripts/azure-audio/last-run.json`
-records when, with which voice and in which region (29 December 2026, eastus).
+records when and with which voice each clip was generated, and the region
+(December 2026, eastus).
 
 They are used under Microsoft's
 [Product Terms](https://www.microsoft.com/licensing/terms) for Azure, which

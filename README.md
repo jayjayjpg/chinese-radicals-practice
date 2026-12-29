@@ -45,7 +45,10 @@ To regenerate them:
    (or list radical numbers after `--` to make only those).
 
 Each radical is one request, with its pinyin given explicitly so it is read
-exactly as the app practises it. The script overwrites
+exactly as the app practises it, spoken 20 % slower than normal so the tone
+is easier to hear (`AZURE_RATE`, e.g. `AZURE_RATE=-30%`, changes that). With `--plain`, characters that have only
+that one reading are sent without the pinyin hint, read by the voice's own
+dictionary. The script overwrites
 `public/audio/radicals/` and records the date, voice and region in
 `scripts/azure-audio/last-run.json`.
 

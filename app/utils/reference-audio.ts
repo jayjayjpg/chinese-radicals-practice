@@ -2,7 +2,7 @@ import config from 'chinese-radicals-practice/config/environment';
 
 /**
  * Reference pronunciation. Each radical has a pre-generated clip
- * (public/audio/radicals/, made with TTSMaker). If a clip cannot be played, the browser's built-in speech
+ * (public/audio/radicals/, made with Microsoft Azure AI Speech). If a clip cannot be played, the browser's built-in speech
  * synthesis (Web Speech API) speaks instead, whose quality depends on the
  * browser and operating system.
  */
